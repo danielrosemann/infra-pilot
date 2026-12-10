@@ -26,7 +26,8 @@ class APIClient {
   private api: AxiosInstance;
   private token: string | null = null;
   private getCache = new Map<string, { at: number; data: any }>();
-  private getInflight = new Map<string, Promise<any>>();
+  private getInflight = new Map<string, { generation: number; promise: Promise<any> }>();
+  private getCacheGeneration = 0;
 
   constructor() {
     this.api = axios.create({
@@ -50,7 +51,10 @@ class APIClient {
     // Any mutation invalidates GET cache entries: no stale reads after writes.
     this.api.interceptors.response.use(
       (res) => {
-        if ((res.config.method || 'get') !== 'get') this.getCache.clear();
+        if ((res.config.method || 'get') !== 'get') {
+          this.getCache.clear();
+          this.getCacheGeneration++;
+        }
         return res;
       },
       (err) => Promise.reject(err),
@@ -67,16 +71,20 @@ class APIClient {
     const client = this;
     this.api.get = (async function (url: string, config?: AxiosRequestConfig) {
       const key = `${url}|${JSON.stringify(config?.params ?? null)}`;
+      const generation = client.getCacheGeneration;
       const hit = client.getCache.get(key);
       const hidden = typeof document !== 'undefined' && document.hidden;
       if (hit && (hidden || Date.now() - hit.at < GET_CACHE_TTL_MS)) {
         return { data: hit.data, status: 200, statusText: 'OK', headers: {}, config: config ?? {} };
       }
       const ongoing = client.getInflight.get(key);
-      if (ongoing) return ongoing;
+      if (ongoing && ongoing.generation === generation) return ongoing.promise;
       const pending = rawGet(url, config).then(
         (res) => {
-          client.getInflight.delete(key);
+          if (client.getInflight.get(key)?.promise === pending) client.getInflight.delete(key);
+          // A mutation or token change since this request started: return
+          // the response to its caller, but do not cache pre-change data.
+          if (generation !== client.getCacheGeneration) return res;
           if (client.getCache.size >= GET_CACHE_MAX_ENTRIES) {
             const oldest = client.getCache.keys().next();
             if (!oldest.done) client.getCache.delete(oldest.value);
@@ -85,11 +93,11 @@ class APIClient {
           return res;
         },
         (err) => {
-          client.getInflight.delete(key);
+          if (client.getInflight.get(key)?.promise === pending) client.getInflight.delete(key);
           throw err;
         },
       );
-      client.getInflight.set(key, pending);
+      client.getInflight.set(key, { generation, promise: pending });
       return pending;
     }) as typeof client.api.get;
   }
@@ -97,11 +105,15 @@ class APIClient {
   setToken(token: string) {
     this.token = token;
     this.api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    this.getCache.clear();
+    this.getCacheGeneration++;
   }
 
   clearToken() {
     this.token = null;
     delete this.api.defaults.headers.common['Authorization'];
+    this.getCache.clear();
+    this.getCacheGeneration++;
   }
 
   // Setup endpoints
