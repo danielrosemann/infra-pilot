@@ -76,6 +76,7 @@ class TokenBucket:
     def refill(self) -> None:
         self.refill_at(time.time())
 
+
 @dataclass
 class SlidingWindowEntry:
     """Sliding-window timestamps backed by a bounded deque.

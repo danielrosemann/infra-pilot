@@ -11,7 +11,6 @@ NO_DATA_MESSAGE = "(no data)"
 DEFAULT_FMT = "table"
 
 
-
 def format_output(data: Any, fmt: str = DEFAULT_FMT) -> str:
     """Format data in the requested output format.
 

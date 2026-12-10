@@ -93,6 +93,12 @@ class QueryBuilder {
       return makeResponse(rows.map((row) => this.insertRow(row)));
     }
 
+    if (this.pendingUpdate) {
+      const updated = this.rows().filter((candidate) => this.matches(candidate));
+      updated.forEach((row) => Object.assign(row, this.pendingUpdate));
+      return makeResponse(updated);
+    }
+
     if (this.isDelete) {
       this.db[this.table] = this.rows().filter((candidate) => !this.matches(candidate));
       return makeResponse(null);

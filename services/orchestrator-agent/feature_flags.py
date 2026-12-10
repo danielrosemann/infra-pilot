@@ -27,14 +27,20 @@ class FeatureFlagClient:
     def __init__(
         self,
         panel_url: str = "",
-        service_token: str = "",
+        service_token: Optional[str] = None,
         poll_seconds: int = 30,
         defaults: Optional[Dict[str, Any]] = None,
     ) -> None:
-        self.panel_url = (panel_url or os.getenv("FEATURE_FLAGS_PANEL_URL", "")).rstrip("/")
-        self.service_token = service_token or os.getenv("FEATURE_FLAGS_SERVICE_TOKEN", "")
+        self.panel_url = (panel_url or os.getenv("FEATURE_FLAGS_PANEL_URL", "")).rstrip(
+            "/"
+        )
+        self.service_token = service_token or os.getenv(
+            "FEATURE_FLAGS_SERVICE_TOKEN", ""
+        )
         try:
-            self.poll_seconds = int(os.getenv("FEATURE_FLAGS_POLL_SECONDS", poll_seconds))
+            self.poll_seconds = int(
+                os.getenv("FEATURE_FLAGS_POLL_SECONDS", poll_seconds)
+            )
         except ValueError:
             self.poll_seconds = poll_seconds
         self.defaults = defaults or {}
@@ -59,20 +65,34 @@ class FeatureFlagClient:
             except Exception as exc:  # never crash the host on flag refresh
                 logger.warning("feature-flags refresh failed: %s", exc)
 
-    def refresh(self, org_id: str = "", project_id: str = "", user_id: str = "") -> Dict[str, Any]:
+    def refresh(
+        self, org_id: str = "", project_id: str = "", user_id: str = ""
+    ) -> Dict[str, Any]:
+        import json
         import urllib.parse
         import urllib.request
-        import json
 
         if not self.panel_url:
             return dict(self._cache)
         query = urllib.parse.urlencode(
-            {k: v for k, v in {"orgId": org_id, "projectId": project_id, "userId": user_id}.items() if v}
+            {
+                k: v
+                for k, v in {
+                    "orgId": org_id,
+                    "projectId": project_id,
+                    "userId": user_id,
+                }.items()
+                if v
+            }
         )
-        req = urllib.request.Request(f"{self.panel_url}/api/feature-flags/evaluate?{query}")
+        req = urllib.request.Request(
+            f"{self.panel_url}/api/feature-flags/evaluate?{query}"
+        )
         if self.service_token:
             req.add_header("Authorization", f"Bearer {self.service_token}")
-        with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310 - panel URL is operator-configured
+        with urllib.request.urlopen(
+            req, timeout=5
+        ) as resp:  # nosec B310 - panel URL is operator-configured
             data = json.loads(resp.read().decode())
         flags = data.get("flags", {})
         with self._lock:
@@ -89,7 +109,9 @@ class FeatureFlagClient:
     ) -> bool:
         """Return the flag value, honouring env override first, never raising."""
         try:
-            env_key = "FEATURE_FLAG_" + "".join(c if c.isalnum() else "_" for c in key.upper())
+            env_key = "FEATURE_FLAG_" + "".join(
+                c if c.isalnum() else "_" for c in key.upper()
+            )
             raw = os.getenv(env_key)
             if raw is not None:
                 v = raw.strip().lower()
@@ -113,7 +135,9 @@ class FeatureFlagClient:
             return self.defaults.get(key, default)
 
 
-client = FeatureFlagClient(defaults={"living_fleet": False, "discord_service_v2": False})
+client = FeatureFlagClient(
+    defaults={"living_fleet": False, "discord_service_v2": False}
+)
 
 
 def is_enabled(key: str, default: bool = False, **subject: str) -> bool:
@@ -123,11 +147,14 @@ def is_enabled(key: str, default: bool = False, **subject: str) -> bool:
 
 def flag_gated(key: str, default: bool = False):
     """Decorator: run the function only when the flag is on, else return None."""
+
     def deco(fn):
         def wrapper(*args, **kwargs):
             if not is_enabled(key, default=default):
                 logger.info("feature flag %s is off; skipping %s", key, fn.__name__)
                 return None
             return fn(*args, **kwargs)
+
         return wrapper
+
     return deco

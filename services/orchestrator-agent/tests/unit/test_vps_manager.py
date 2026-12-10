@@ -133,9 +133,7 @@ def test_update_vps_config_changes_limits(monkeypatch, tmp_path):
     assert container.reloaded is True
 
 
-def test_update_vps_config_persists_workload_exit_during_restart(
-    monkeypatch, tmp_path
-):
+def test_update_vps_config_persists_workload_exit_during_restart(monkeypatch, tmp_path):
     manager, config_type, mock_client = build_manager(monkeypatch, tmp_path)
     container_id = asyncio.run(manager.create_vps("user-1", make_config(config_type)))
     container = mock_client.containers.by_id[container_id]

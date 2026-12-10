@@ -13,8 +13,12 @@ def tatort():
     sys.path.insert(0, "services/orchestrator-agent")
     from fun_wave3 import tatort_akte as _t
 
-    akte = _t([{"ts": "03:12", "text": "OOM worker"}],
-              [{"ts": "03:05", "text": "deploy api v42"}], [], [])
+    akte = _t(
+        [{"ts": "03:12", "text": "OOM worker"}],
+        [{"ts": "03:05", "text": "deploy api v42"}],
+        [],
+        [],
+    )
     typer.echo(f"Tatort-Akte: {akte['anzahl']} Ereignisse")
     for e in akte["ereignisse"]:
         typer.echo(f"  {e['ts']} [{e['typ']}] {e['text']}")

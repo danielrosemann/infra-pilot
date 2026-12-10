@@ -55,7 +55,7 @@ def _parse_windows(raw: str):
 def freeze_active(now: Optional[datetime] = None) -> Tuple[bool, str]:
     """Return (frozen, reason). Never raises."""
     try:
-        if (os.getenv("DEPLOY_FREEZE", "").strip().lower() in ("1", "true", "on")):
+        if os.getenv("DEPLOY_FREEZE", "").strip().lower() in ("1", "true", "on"):
             return True, "manual freeze via DEPLOY_FREEZE"
         raw = os.getenv("DEPLOY_FREEZE_WINDOWS", "")
         if raw.strip():

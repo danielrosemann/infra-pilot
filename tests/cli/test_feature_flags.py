@@ -112,3 +112,16 @@ class TestFlagClient:
         ]
         methods = [c[0][0] for c in calls]
         assert methods == ["GET", "GET", "POST", "PATCH", "POST"]
+
+
+class TestGetClient:
+    def test_builds_from_config(self, monkeypatch):
+        module = importlib.import_module("cli.ipilot.commands.feature_flags")
+        monkeypatch.setattr(
+            module, "load_config", lambda profile=None: {"api_url": "http://x", "token": "t"}
+        )
+        fake = MagicMock()
+        monkeypatch.setattr(module, "ApiClient", lambda url, token: fake)
+        ctx = MagicMock()
+        ctx.obj = {"profile": None}
+        assert module._get_client(ctx) is fake

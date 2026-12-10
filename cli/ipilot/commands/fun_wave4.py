@@ -11,11 +11,14 @@ def karte(umgebung: str = "sandbox", seed: int = 0):
     import sys
 
     sys.path.insert(0, "services/orchestrator-agent")
-    from fun_wave4 import ChaosVerweigert, chaos_karte_ziehen as _k
+    from fun_wave4 import ChaosVerweigert
+    from fun_wave4 import chaos_karte_ziehen as _k
 
     try:
         r = _k(umgebung, seed)
-        typer.echo(f"[{r['umgebung']}] Karte: {r['karte']} (Abbruch: {r['abbruch_knopf']})")
+        typer.echo(
+            f"[{r['umgebung']}] Karte: {r['karte']} (Abbruch: {r['abbruch_knopf']})"
+        )
     except ChaosVerweigert as exc:
         typer.echo(f"Verweigert: {exc}", err=True)
         raise typer.Exit(code=3)

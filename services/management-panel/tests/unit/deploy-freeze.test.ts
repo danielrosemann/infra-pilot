@@ -117,7 +117,7 @@ describe('deployment freeze evaluation', () => {
   });
 
   it('rejects invalid windows, policies, and signals', () => {
-    assert.match(validateFreezeWindow({ title: 'x' }) as string, /reason/);
+    assert.match(validateFreezeWindow({ title: 'valid title' }) as string, /reason/);
     assert.match(validateFreezeWindow({ title: 'valid title', reason: 'manual', environment: 'prod', starts_at: NOW.toISOString() }) as string, /environment/);
     assert.equal(validateFreezeWindow({ title: 'valid title', reason: 'incident', environment: 'all', starts_at: NOW.toISOString() }), null);
     assert.match(validateFreezePolicy({ enabled: 'yes' }) as string, /boolean/);

@@ -25,7 +25,10 @@ def aquarium():
     sys.path.insert(0, "services/orchestrator-agent")
     from fun_wave2 import aquarium as _a
 
-    demo = [{"name": "api", "status": "up", "cpu": 23}, {"name": "worker", "status": "up", "cpu": 91}]
+    demo = [
+        {"name": "api", "status": "up", "cpu": 23},
+        {"name": "worker", "status": "up", "cpu": 91},
+    ]
     for f in _a(demo)["fische"]:
         typer.echo(f"{f['name']}: {f['fisch']}")
 
