@@ -93,7 +93,7 @@ def _in_quiet_hours(now: Optional[float] = None) -> bool:
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
 def _load_all() -> Dict[str, Any]:

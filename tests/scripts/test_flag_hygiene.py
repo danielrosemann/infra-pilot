@@ -44,7 +44,15 @@ def test_expired_flag_is_stale():
 
 def test_untouched_flag_is_stale():
     stale = flag_hygiene.find_stale(
-        [_flag("dusty", updated_at="2025-01-01T00:00:00Z")], NOW, untouched_days=90
+        [
+            _flag(
+                "dusty",
+                updated_at="2025-01-01T00:00:00Z",
+                created_at="2025-01-01T00:00:00Z",
+            )
+        ],
+        NOW,
+        untouched_days=90,
     )
     assert [s["key"] for s in stale] == ["dusty"]
 
@@ -59,6 +67,7 @@ def test_rule_touch_counts_as_activity():
         _flag(
             "tended",
             updated_at="2025-01-01T00:00:00Z",
+            created_at="2025-01-01T00:00:00Z",
             rules={"production": {"updated_at": "2026-10-25T00:00:00Z"}},
         )
     ]
