@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Dict, Optional
 
 import docker
+
 # mysql.connector is imported lazily in connect_to_database (optional dep).
 import psutil
 
@@ -24,7 +25,9 @@ class ResourceMonitor:
         self._docker_client = None  # created lazily via docker_client
         self.config = self.load_config(config_path)
         self._db_connection = None  # created lazily via db_connection
-        psutil.cpu_percent(interval=None)  # prime: later interval=None calls are non-blocking
+        psutil.cpu_percent(
+            interval=None
+        )  # prime: later interval=None calls are non-blocking
         self.containers_cache = {}
 
     def load_config(self, config_path: str) -> dict:
@@ -66,7 +69,9 @@ class ResourceMonitor:
     def collect_system_stats(self) -> Dict:
         """Collect overall system statistics"""
         return {
-            "cpu_percent": psutil.cpu_percent(interval=None),  # non-blocking (primed in __init__)
+            "cpu_percent": psutil.cpu_percent(
+                interval=None
+            ),  # non-blocking (primed in __init__)
             "memory": dict(psutil.virtual_memory()._asdict()),
             "disk": {
                 mount.mountpoint: dict(psutil.disk_usage(mount.mountpoint)._asdict())

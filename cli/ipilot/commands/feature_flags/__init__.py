@@ -38,7 +38,9 @@ def evaluate(ctx: typer.Context):
 def create(
     ctx: typer.Context,
     key: str = typer.Argument(..., help="Flag key slug, e.g. living_fleet"),
-    description: Optional[str] = typer.Option(None, "--description", "-d", help="Flag description"),
+    description: Optional[str] = typer.Option(
+        None, "--description", "-d", help="Flag description"
+    ),
 ):
     """Create a feature flag (admin)."""
     client = _get_client(ctx)
@@ -50,8 +52,12 @@ def create(
 def rollout(
     ctx: typer.Context,
     key: str = typer.Argument(..., help="Flag key"),
-    environment: str = typer.Option("production", "--env", "-e", help="development|staging|production"),
-    enable: bool = typer.Option(True, "--enable/--disable", help="Enable or disable the flag"),
+    environment: str = typer.Option(
+        "production", "--env", "-e", help="development|staging|production"
+    ),
+    enable: bool = typer.Option(
+        True, "--enable/--disable", help="Enable or disable the flag"
+    ),
     percent: int = typer.Option(0, "--percent", "-p", help="Rollout percentage 0-100"),
 ):
     """Enable/disable a flag or set its rollout percentage (admin)."""

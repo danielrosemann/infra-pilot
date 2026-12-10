@@ -115,7 +115,7 @@ export const DatabaseManager = ({ appId }: DatabaseManagerProps) => {
             <p>Database: {newDbCredentials.database}</p>
             <p>Username: {newDbCredentials.username}</p>
             <p>Password: <span className="text-red-400 font-bold">{newDbCredentials.password}</span></p>
-            <p className="text-yellow-400 text-xs mt-2">âš ï¸ This password will not be shown again. Save it now.</p>
+            <p className="text-yellow-400 text-xs mt-2">⚠️ This password will not be shown again. Save it now.</p>
           </div>
           <button
             onClick={() => setNewDbCredentials(null)}

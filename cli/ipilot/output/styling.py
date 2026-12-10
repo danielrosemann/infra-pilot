@@ -4,8 +4,8 @@ import json
 import logging
 from typing import Any, Dict, List, Optional
 
-from rich import print as rprint
 from rich import box
+from rich import print as rprint
 from rich.console import Console
 from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn

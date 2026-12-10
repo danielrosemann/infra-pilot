@@ -502,6 +502,44 @@ paths:
                 properties:
                   frozen: { type: boolean }
                   reason: { type: string }
+  /api/v1/fleet/creatures:
+    get:
+      tags: [Living Fleet]
+      summary: List living fleet creatures (public views, non-retired only)
+      responses:
+        "200":
+          description: List of public creature views
+        "404":
+          description: Living fleet disabled
+  /api/v1/fleet/creatures/{workload_id}:
+    get:
+      tags: [Living Fleet]
+      summary: Public view of one living fleet creature
+      responses:
+        "200":
+          description: Public creature view
+        "404":
+          description: Unknown workload (or living fleet disabled)
+  /api/v1/fleet/creatures/{workload_id}/rename:
+    post:
+      tags: [Living Fleet]
+      summary: Rename a living fleet creature (display_name, max 64 chars)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [display_name]
+              properties:
+                display_name: { type: string }
+      responses:
+        "200":
+          description: Renamed creature (public view)
+        "400":
+          description: Invalid JSON body or missing display_name
+        "404":
+          description: Unknown or retired workload (or living fleet disabled)
   /api/v1/incidents:
     get:
       tags: [Incidents]

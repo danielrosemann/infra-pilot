@@ -52,7 +52,9 @@ def _escalation_levels() -> List[List[str]]:
 
 def _escalate_after_s() -> int:
     try:
-        return max(60, int(os.getenv("INCIDENTS_ESCALATE_AFTER_S", DEFAULT_ESCALATE_AFTER_S)))
+        return max(
+            60, int(os.getenv("INCIDENTS_ESCALATE_AFTER_S", DEFAULT_ESCALATE_AFTER_S))
+        )
     except ValueError:
         return DEFAULT_ESCALATE_AFTER_S
 
@@ -159,11 +161,11 @@ def create_incident(
         "resolved_at": None,
         "timeline": [],
     }
-    _event(incident, "created", reporter or "system",
-           f"{severity}/{service}: {title}")
+    _event(incident, "created", reporter or "system", f"{severity}/{service}: {title}")
     if owner:
-        _event(incident, "assigned", "system",
-               f"duty owner {owner} (escalation level 0)")
+        _event(
+            incident, "assigned", "system", f"duty owner {owner} (escalation level 0)"
+        )
     data = _load_all()
     data[incident_id] = incident
     _save_all(data)
@@ -175,9 +177,7 @@ def get_incident(incident_id: str) -> Optional[Dict[str, Any]]:
     return _load_all().get(incident_id)
 
 
-def list_incidents(
-    status: str = "", service: str = ""
-) -> List[Dict[str, Any]]:
+def list_incidents(status: str = "", service: str = "") -> List[Dict[str, Any]]:
     """Alle Incidents, optional gefiltert; neueste zuerst."""
     status, service = status.strip(), service.strip()
     incidents = list(_load_all().values())
@@ -214,8 +214,12 @@ def set_status(
         incident["acknowledged_at"] = _now_iso()
     if status == "resolved":
         incident["resolved_at"] = _now_iso()
-    _event(incident, "status", actor or "system",
-           f"-> {status}" + (f": {note.strip()[:512]}" if note.strip() else ""))
+    _event(
+        incident,
+        "status",
+        actor or "system",
+        f"-> {status}" + (f": {note.strip()[:512]}" if note.strip() else ""),
+    )
     if note.strip() and status != "resolved":
         _event(incident, "note", actor or "system", note.strip()[:1024])
     return _store(incident)
@@ -235,9 +239,7 @@ def add_note(incident_id: str, actor: str, note: str) -> Optional[Dict[str, Any]
     return _store(incident)
 
 
-def assign(
-    incident_id: str, owner: str, actor: str = ""
-) -> Optional[Dict[str, Any]]:
+def assign(incident_id: str, owner: str, actor: str = "") -> Optional[Dict[str, Any]]:
     """Manuelle Zuweisung; wird in der Timeline auditiert."""
     if not owner.strip():
         raise ValueError("owner must not be empty")
@@ -246,8 +248,9 @@ def assign(
         return None
     incident["owner"] = owner.strip()[:128]
     incident["updated_at"] = _now_iso()
-    _event(incident, "assigned", actor or "system",
-           f"manual assign -> {incident['owner']}")
+    _event(
+        incident, "assigned", actor or "system", f"manual assign -> {incident['owner']}"
+    )
     return _store(incident)
 
 
@@ -268,28 +271,53 @@ def escalate(
     if incident.get("status") == "resolved":
         raise ValueError("incident is resolved; nothing to escalate")
     if current + 1 >= len(levels):
-        _event(incident, "escalation", actor or "system",
-               "already at highest escalation level; no-op")
+        _event(
+            incident,
+            "escalation",
+            actor or "system",
+            "already at highest escalation level; no-op",
+        )
         _store(incident)
-        return {"incident": incident, "escalated": False,
-                "reason": "already at highest level"}
+        return {
+            "incident": incident,
+            "escalated": False,
+            "reason": "already at highest level",
+        }
     if _in_quiet_hours() and not force:
-        _event(incident, "escalation", actor or "system",
-               f"deferred during quiet hours ({os.getenv('INCIDENTS_QUIET_HOURS')})")
+        _event(
+            incident,
+            "escalation",
+            actor or "system",
+            f"deferred during quiet hours ({os.getenv('INCIDENTS_QUIET_HOURS')})",
+        )
         _store(incident)
-        return {"incident": incident, "escalated": False,
-                "reason": "deferred: quiet hours"}
+        return {
+            "incident": incident,
+            "escalated": False,
+            "reason": "deferred: quiet hours",
+        }
     incident["escalation_level"] = current + 1
     incident["owner"] = levels[current + 1][0]
     incident["updated_at"] = _now_iso()
-    _event(incident, "escalation", actor or "system",
-           f"level {current} -> {current + 1}, owner {incident['owner']}"
-           + (" (forced during quiet hours)" if force else ""))
+    _event(
+        incident,
+        "escalation",
+        actor or "system",
+        f"level {current} -> {current + 1}, owner {incident['owner']}"
+        + (" (forced during quiet hours)" if force else ""),
+    )
     _store(incident)
-    logger.warning("incident %s escalated to level %d (%s)",
-                   incident_id, current + 1, incident["owner"])
-    return {"incident": incident, "escalated": True,
-            "reason": f"escalated to level {current + 1}"}
+    logger.warning(
+        "incident %s escalated to level %d (%s)",
+        incident_id,
+        current + 1,
+        incident["owner"],
+    )
+    return {
+        "incident": incident,
+        "escalated": True,
+        "reason": f"escalated to level {current + 1}",
+    }
 
 
 def escalation_due(incident: Dict[str, Any], now: Optional[float] = None) -> bool:
@@ -342,8 +370,7 @@ def postmortem_draft(incident_id: str) -> Optional[Dict[str, Any]]:
         "- [ ] Follow-up-Massnahmen mit Owner und Datum festlegen",
         "- [ ] Entwurf reviewen und freigeben",
     ]
-    return {"incident_id": incident_id, "draft": True,
-            "markdown": "\n".join(lines)}
+    return {"incident_id": incident_id, "draft": True, "markdown": "\n".join(lines)}
 
 
 def public_view(incident: Dict[str, Any]) -> Dict[str, Any]:

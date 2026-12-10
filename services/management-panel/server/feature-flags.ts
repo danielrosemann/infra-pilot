@@ -62,11 +62,17 @@ export function evaluateFlag(flag: FlagDefinition, env: FlagEnvironment, subject
   const rule = flag.rules[env];
   if (!rule || !rule.enabled) return flag.value_type === 'boolean' ? false : flag.default_value;
   const sid = subject.projectId || subject.orgId || subject.userId;
-  if (subject.userId && rule.deny_user_ids.includes(subject.userId)) return false;
+  // Rule rows may omit the target/deny arrays (DB NULL or a minimal
+  // PATCH body); treat a missing list as "no restriction".
+  const deny = rule.deny_user_ids ?? [];
+  const targetUsers = rule.target_user_ids ?? [];
+  const targetOrgs = rule.target_org_ids ?? [];
+  const targetProjects = rule.target_project_ids ?? [];
+  if (subject.userId && deny.includes(subject.userId)) return false;
   if (
-    (subject.userId && rule.target_user_ids.includes(subject.userId)) ||
-    (subject.orgId && rule.target_org_ids.includes(subject.orgId)) ||
-    (subject.projectId && rule.target_project_ids.includes(subject.projectId))
+    (subject.userId && targetUsers.includes(subject.userId)) ||
+    (subject.orgId && targetOrgs.includes(subject.orgId)) ||
+    (subject.projectId && targetProjects.includes(subject.projectId))
   ) return true;
   if (!sid) return false;
   return rolloutBucket(flag.key, sid) < rule.rollout_percentage;

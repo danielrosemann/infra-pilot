@@ -460,7 +460,7 @@ export const Setup = () => {
               className="card w-full p-6 text-left transition-colors hover:border-white/25"
             >
               <h3 className="mb-2 text-xl font-semibold text-white">
-                ðŸ  Personal Mode
+                🏠 Personal Mode
               </h3>
               <p className="mb-3 text-white/55">
                 Self-hosted Docker panel for your apps

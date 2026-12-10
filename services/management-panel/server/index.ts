@@ -4811,7 +4811,7 @@ app.post('/api/feature-flags', verifyAuth, async (req: Request, res: Response) =
   const { data, error } = await supabase.from('feature_flags').insert({
     key, description: description || '', value_type: value_type || 'boolean',
     default_value: default_value ?? false, fail_mode: fail_mode || 'closed',
-    expires_at: expires_at || null, created_by: userId,
+    status: 'active', expires_at: expires_at || null, created_by: userId,
   }).select().single();
   if (error) return res.status(400).json({ error: error.message });
   for (const r of rules || []) {
