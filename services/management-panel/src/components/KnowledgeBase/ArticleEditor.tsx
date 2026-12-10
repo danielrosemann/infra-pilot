@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from 'react';
+﻿import { useState, useEffect, useRef, type JSX } from 'react';
 import { Save, Eye, Edit3, X } from 'lucide-react';
 import type { KBArticle, KBCategory } from '../../lib/types';
 

@@ -18,8 +18,8 @@ const TTL_MS = 30_000;
 
 export async function fetchEvaluatedFlags(force = false): Promise<Record<string, boolean | string>> {
   if (!force && cache && Date.now() - cache.at < TTL_MS) return cache.flags;
-  const res = await (apiClient as any).api.get<EvaluateResponse>('/api/feature-flags/evaluate');
-  cache = { at: Date.now(), flags: res.data.flags || {} };
+  const data = await apiClient.get<EvaluateResponse>('/api/feature-flags/evaluate');
+  cache = { at: Date.now(), flags: data.flags || {} };
   return cache.flags;
 }
 

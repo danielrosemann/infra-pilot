@@ -127,16 +127,17 @@ export interface UpdateInfo {
 export async function checkForUpdates(): Promise<UpdateInfo | null> {
   if (!(await checkTauri())) return null;
   try {
-    const { checkUpdate, installUpdate } = await import('@tauri-apps/plugin-updater');
-    const update = await checkUpdate();
-    if (update?.shouldUpdate && update?.manifest) {
-      return {
-        version: update.manifest.version,
-        date: update.manifest.date,
-        body: update.manifest.body,
-      };
-    }
-    return null;
+    const { check } = await import('@tauri-apps/plugin-updater');
+    const update = await check();
+    if (!update) return null;
+    const info = {
+      version: update.version,
+      date: update.date,
+      body: update.body,
+    };
+    // Release the update resource; installing re-checks via installUpdate().
+    await update.close();
+    return info;
   } catch {
     return null;
   }
@@ -145,13 +146,11 @@ export async function checkForUpdates(): Promise<UpdateInfo | null> {
 export async function installUpdate(): Promise<boolean> {
   if (!(await checkTauri())) return false;
   try {
-    const { checkUpdate, installUpdate } = await import('@tauri-apps/plugin-updater');
-    const update = await checkUpdate();
-    if (update?.shouldUpdate) {
-      await installUpdate();
-      return true;
-    }
-    return false;
+    const { check } = await import('@tauri-apps/plugin-updater');
+    const update = await check();
+    if (!update) return false;
+    await update.downloadAndInstall();
+    return true;
   } catch {
     return false;
   }

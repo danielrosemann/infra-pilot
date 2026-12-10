@@ -234,7 +234,7 @@ export const GitDeployManager = () => {
                     <span className="text-sm font-semibold text-white truncate">{dep.name}</span>
                     <span className="text-xs text-white/45 font-mono">{dep.repo}/{dep.branch}</span>
                     {last && (
-                      <span className="text-xs"><span className={`h-2 w-2 rounded-full ${getStatusDot(dep.status)}`} /></span>
+                      <span className="text-xs"><span className={`h-2 w-2 rounded-full ${getStatusDot(last.status)}`} /></span>
                     )}
                   </div>
                   {dep.targetDir && (

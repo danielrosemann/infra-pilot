@@ -1,4 +1,5 @@
-﻿import { Clock, User, Tag, Edit3, ArrowLeft, Globe } from 'lucide-react';
+﻿import type { JSX } from 'react';
+import { Clock, User, Tag, Edit3, ArrowLeft, Globe } from 'lucide-react';
 import type { KBArticle } from '../../lib/types';
 
 interface ArticleViewerProps {

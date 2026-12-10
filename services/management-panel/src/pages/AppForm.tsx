@@ -78,7 +78,11 @@ export const AppForm = () => {
         description: app.description || '',
         memoryLimit: app.memory_limit || '',
         javaVersion: app.javaVersion || app.environment_vars?.JAVA_VERSION || '',
-        ports: app.ports || [],
+        ports: (app.ports || []).map((port) => ({
+          hostPort: String(port.hostPort),
+          containerPort: String(port.containerPort),
+          protocol: port.protocol,
+        })),
         environmentVars: app.environment_vars || {},
         volumes: app.volumes || [],
       });
