@@ -180,13 +180,16 @@ def get_incident(incident_id: str) -> Optional[Dict[str, Any]]:
 def list_incidents(status: str = "", service: str = "") -> List[Dict[str, Any]]:
     """Alle Incidents, optional gefiltert; neueste zuerst."""
     status, service = status.strip(), service.strip()
-    incidents = list(_load_all().values())
+    indexed = list(enumerate(_load_all().values()))
     if status:
-        incidents = [i for i in incidents if i.get("status") == status]
+        indexed = [(n, i) for n, i in indexed if i.get("status") == status]
     if service:
-        incidents = [i for i in incidents if i.get("service") == service]
-    incidents.sort(key=lambda i: i.get("created_at", ""), reverse=True)
-    return incidents
+        indexed = [(n, i) for n, i in indexed if i.get("service") == service]
+    # created_at has millisecond precision; incidents created within the
+    # same millisecond tie, so break ties by creation order (the store
+    # preserves insertion order) to keep "newest first" deterministic.
+    indexed.sort(key=lambda p: (p[1].get("created_at", ""), p[0]), reverse=True)
+    return [i for _, i in indexed]
 
 
 def _store(incident: Dict[str, Any]) -> Dict[str, Any]:
