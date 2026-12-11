@@ -110,6 +110,88 @@ def test_delete_vps_removes_instance(monkeypatch, tmp_path):
     assert container_id not in manager.vps_instances
 
 
+def test_delete_vps_takes_safety_snapshot_first(monkeypatch, tmp_path):
+    manager, config_type, mock_client = build_manager(monkeypatch, tmp_path)
+    container_id = asyncio.run(manager.create_vps("user-1", make_config(config_type)))
+    reasons = []
+    original = manager.safety_snapshot
+
+    async def recording(cid, reason):
+        reasons.append(reason)
+        return await original(cid, reason)
+
+    monkeypatch.setattr(manager, "safety_snapshot", recording)
+
+    assert asyncio.run(manager.delete_vps(container_id)) is True
+    assert reasons == ["delete"]
+    assert mock_client.containers.by_id[container_id].removed is True
+
+
+def test_delete_vps_aborts_when_safety_snapshot_fails(monkeypatch, tmp_path):
+    manager, config_type, mock_client = build_manager(monkeypatch, tmp_path)
+    container_id = asyncio.run(manager.create_vps("user-1", make_config(config_type)))
+
+    async def failing(cid, reason):
+        return None
+
+    monkeypatch.setattr(manager, "safety_snapshot", failing)
+
+    assert asyncio.run(manager.delete_vps(container_id)) is False
+    assert container_id in manager.vps_instances
+    assert mock_client.containers.by_id[container_id].removed is False
+    # Deliberate final removal remains possible.
+    assert (
+        asyncio.run(manager.delete_vps(container_id, take_safety_snapshot=False))
+        is True
+    )
+
+
+def test_restore_backup_takes_safety_snapshot_first(monkeypatch, tmp_path):
+    manager, config_type, mock_client = build_manager(monkeypatch, tmp_path)
+    container_id = asyncio.run(manager.create_vps("user-1", make_config(config_type)))
+
+    assert asyncio.run(manager.restore_backup(container_id, "backup-img")) is True
+
+    # Record moved to the replacement container, safety snapshot recorded.
+    assert container_id not in manager.vps_instances
+    ((new_id, info),) = manager.vps_instances.items()
+    assert new_id != container_id
+    names = [s["name"] for s in info.get("snapshots", [])]
+    assert len(names) == 1
+    assert "_pre-restore_" in names[0]
+
+
+def test_restore_backup_aborts_when_safety_snapshot_fails(monkeypatch, tmp_path):
+    manager, config_type, mock_client = build_manager(monkeypatch, tmp_path)
+    container_id = asyncio.run(manager.create_vps("user-1", make_config(config_type)))
+
+    async def failing(cid, reason):
+        return None
+
+    monkeypatch.setattr(manager, "safety_snapshot", failing)
+
+    assert asyncio.run(manager.restore_backup(container_id, "backup-img")) is False
+    # Nothing was stopped or replaced.
+    assert container_id in manager.vps_instances
+    assert mock_client.containers.by_id[container_id].stopped is False
+
+
+def test_restore_backup_can_skip_safety_snapshot(monkeypatch, tmp_path):
+    manager, config_type, mock_client = build_manager(monkeypatch, tmp_path)
+    container_id = asyncio.run(manager.create_vps("user-1", make_config(config_type)))
+
+    assert (
+        asyncio.run(
+            manager.restore_backup(
+                container_id, "backup-img", take_safety_snapshot=False
+            )
+        )
+        is True
+    )
+    (info,) = manager.vps_instances.values()
+    assert info.get("snapshots", []) == []
+
+
 def test_update_vps_config_changes_limits(monkeypatch, tmp_path):
     manager, config_type, mock_client = build_manager(monkeypatch, tmp_path)
     container_id = asyncio.run(manager.create_vps("user-1", make_config(config_type)))

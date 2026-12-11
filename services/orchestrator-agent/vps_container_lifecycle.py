@@ -72,16 +72,30 @@ class LifecycleMixin:
             logger.error("Error creating VPS: %s", exc)
             return None
 
-    async def delete_vps(self, container_id: str) -> bool:
+    async def delete_vps(
+        self, container_id: str, take_safety_snapshot: bool = True
+    ) -> bool:
         """Delete (stop and remove) a VPS container.
 
         Args:
             container_id: The Docker container ID.
+            take_safety_snapshot: Snapshot the container first
+                (default, idea #90) so an accidental delete stays
+                recoverable from the ``<name>_pre-delete_<timestamp>``
+                image. The delete aborts when that snapshot fails;
+                pass ``False`` for a deliberate, final removal.
 
         Returns:
             ``True`` on success.
         """
         try:
+            if take_safety_snapshot:
+                if await self.safety_snapshot(container_id, "delete") is None:
+                    logger.error(
+                        "Delete aborted: safety snapshot failed for %s",
+                        container_id,
+                    )
+                    return False
             container = self.client.containers.get(container_id)
             container.stop()
             container.remove()

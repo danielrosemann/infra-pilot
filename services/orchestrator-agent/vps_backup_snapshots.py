@@ -139,12 +139,39 @@ class BackupsMixin:
             logger.error("Error listing backups: %s", exc)
             return self.vps_instances.get(container_id, {}).get("backups", [])
 
-    async def restore_backup(self, container_id: str, backup_image_id: str) -> bool:
+    async def safety_snapshot(self, container_id: str, reason: str) -> Optional[str]:
+        """Snapshot the current state before a risky operation (idea #90).
+
+        The snapshot is named ``<container>_pre-<reason>_<timestamp>``
+        so it is discoverable afterwards. Returns the image ID, or
+        ``None`` when the snapshot could not be taken — callers abort
+        the risky operation in that case instead of proceeding
+        unprotected.
+        """
+        try:
+            container = self.client.containers.get(container_id)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            name = f"{container.name}_pre-{reason}_{timestamp}"
+        except Exception as exc:
+            logger.error("Error preparing safety snapshot: %s", exc)
+            return None
+        return await self.create_snapshot(container_id, name=name)
+
+    async def restore_backup(
+        self,
+        container_id: str,
+        backup_image_id: str,
+        take_safety_snapshot: bool = True,
+    ) -> bool:
         """Restore a container from a backup image.
 
         Args:
             container_id: The current container ID (will be replaced).
             backup_image_id: The Docker image ID to restore from.
+            take_safety_snapshot: Snapshot the current state first
+                (default). The restore aborts when that snapshot
+                fails; pass ``False`` only when the current state is
+                known to be worthless.
 
         Returns:
             ``True`` on success.
@@ -155,6 +182,13 @@ class BackupsMixin:
         container remains for manual recovery.
         """
         try:
+            if take_safety_snapshot:
+                if await self.safety_snapshot(container_id, "restore") is None:
+                    logger.error(
+                        "Restore aborted: safety snapshot failed for %s",
+                        container_id,
+                    )
+                    return False
             await self.stop_vps(container_id)
             instance_info = self.vps_instances.get(container_id)
             if not instance_info:
@@ -267,14 +301,24 @@ class BackupsMixin:
             logger.error("Error listing snapshots: %s", exc)
             return self.vps_instances.get(container_id, {}).get("snapshots", [])
 
-    async def restore_snapshot(self, container_id: str, snapshot_image_id: str) -> bool:
+    async def restore_snapshot(
+        self,
+        container_id: str,
+        snapshot_image_id: str,
+        take_safety_snapshot: bool = True,
+    ) -> bool:
         """Restore a container from a snapshot image.
 
         Args:
             container_id: The Docker container ID.
             snapshot_image_id: The snapshot image ID.
+            take_safety_snapshot: See :meth:`restore_backup`.
 
         Returns:
             ``True`` on success.
         """
-        return await self.restore_backup(container_id, snapshot_image_id)
+        return await self.restore_backup(
+            container_id,
+            snapshot_image_id,
+            take_safety_snapshot=take_safety_snapshot,
+        )
