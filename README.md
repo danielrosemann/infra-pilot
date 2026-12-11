@@ -512,4 +512,3 @@ production-grade hygiene.
 ## Performance
 
 See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for the living performance log (one section per branch).
-

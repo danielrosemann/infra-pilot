@@ -185,6 +185,8 @@ Rota, deadlines, and quiet hours are configured on the orchestrator via
 
 ---
 
+| Command | Description |
+| ------- | ----------- |
 | `flags list` | List flag definitions (admin) |
 | `flags evaluate` | Show evaluated flag values for you |
 | `flags create <key>` | Create a flag (admin) |

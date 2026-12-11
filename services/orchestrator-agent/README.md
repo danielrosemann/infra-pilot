@@ -44,7 +44,7 @@ directory's `.env.example` lists standalone defaults.
 | `GITHUB_WEBHOOK_SECRET`, `GITOPS_WEBHOOK_TOKEN` | Signed webhook verification. |
 | `FEDERATION_API_TOKEN` | Bearer token for `/api/` routes. |
 | `LIVING_FLEET_ENABLED`, `LIVING_FLEET_INTERVAL_S`, `LIVING_FLEET_DB` | Living Fleet collector toggle, collection interval in seconds, and SQLite path (one-way import from the legacy JSON store). |
-| `INCIDENTS_STORE`, `INCIDENTS_ESCALATION`, `INCIDENTS_ESCALATE_AFTER_S`, `INCIDENTS_QUIET_HOURS` | Incident JSON store, rota levels (`alice|bob;carol`), escalation deadline, quiet hours. |
+| `INCIDENTS_STORE`, `INCIDENTS_ESCALATION`, `INCIDENTS_ESCALATE_AFTER_S`, `INCIDENTS_QUIET_HOURS` | Incident JSON store, rota levels (`alice\|bob;carol`), escalation deadline, quiet hours. |
 | `AUTO_SCALE_*`, `SERVER_LIMIT`, `RAM_LIMIT` | Runtime capacity/default settings. |
 | `LOG_LEVEL` | Python log level. |
 
@@ -79,4 +79,3 @@ view.
 ## Performance
 
 See [docs/PERFORMANCE.md](../../docs/PERFORMANCE.md) for the living performance log (rate limiter, resource monitor notes).
-
