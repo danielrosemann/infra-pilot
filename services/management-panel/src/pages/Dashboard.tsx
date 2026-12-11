@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { apiClient } from "../lib/api";
+import { creaturesByWorkloadId } from "../lib/fleet";
 import { DockerApp } from "../lib/types";
 import { toast } from "sonner";
 import { MetricCard } from "../components/MetricCard";
@@ -8,10 +9,14 @@ import { SystemOverview } from "../components/SystemOverview";
 import { ResourceDistribution } from "../components/ResourceDistribution";
 import { LiveLogs } from "../components/LiveLogs";
 import { AppCard } from "../components/AppCard";
+import type { CreatureView } from "../components/FleetPet";
 
 export const Dashboard = () => {
   const navigate = useNavigate();
   const [apps, setApps] = useState<DockerApp[]>([]);
+  const [creatures, setCreatures] = useState<Map<string, CreatureView>>(
+    new Map(),
+  );
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,6 +33,14 @@ export const Dashboard = () => {
       toast.error("Failed to load dashboard");
     } finally {
       setLoading(false);
+    }
+    // Living fleet is best-effort: a disabled or unreachable fleet must
+    // never break the dashboard, it just means no pets are shown.
+    try {
+      const creaturesData = await apiClient.listCreatures();
+      setCreatures(creaturesByWorkloadId(creaturesData));
+    } catch {
+      setCreatures(new Map());
     }
   };
 
@@ -99,6 +112,11 @@ export const Dashboard = () => {
                   image={app.image}
                   status={app.status}
                   ports={app.ports}
+                  creature={
+                    app.container_id
+                      ? creatures.get(app.container_id)
+                      : undefined
+                  }
                   onClick={() => navigate(`/apps/${app.id}`)}
                 />
               ))}

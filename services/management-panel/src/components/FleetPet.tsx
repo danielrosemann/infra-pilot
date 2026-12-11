@@ -1,10 +1,11 @@
 /**
  * FleetPet (Living Fleet barecode) — renders one creature's mood + stage.
  *
- * MOUNT TODO for implementing agents: render inside AppCard.tsx next to the
- * app name, passing the workload id. Data comes from the orchestrator fleet
- * API proxied through the panel server (GET /api/fleet/creatures/:id).
- * Do NOT fetch the orchestrator directly from the browser.
+ * Mounted in AppCard.tsx next to the app name. Dashboard.tsx loads the
+ * creatures via apiClient.listCreatures() (panel proxy → orchestrator
+ * fleet API) and passes the creature whose workload id matches the
+ * app's container id. Do NOT fetch the orchestrator directly from the
+ * browser.
  */
 
 export type CreatureMood =
@@ -17,6 +18,12 @@ export type CreatureMood =
   | 'sad'
   | 'ghost';
 
+export interface CreatureExplanationRow {
+  vital: string;
+  score: number | null;
+  signals: Record<string, unknown>;
+}
+
 export interface CreatureView {
   workload_id: string;
   display_name: string;
@@ -24,6 +31,11 @@ export interface CreatureView {
   stage: string;
   vitals: Record<string, number | null>;
   retired: boolean;
+  /**
+   * Per-vital raw-signal trace from the fleet API (`explain()` in
+   * living_fleet.py). Absent for views produced without it.
+   */
+  explanation?: CreatureExplanationRow[];
 }
 
 const MOOD_EMOJI: Record<CreatureMood, string> = {
