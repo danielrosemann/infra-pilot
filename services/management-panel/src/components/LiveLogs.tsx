@@ -1,5 +1,7 @@
-﻿import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { apiClient } from '../lib/api';
+import { splitHighlight, guessLogLevel } from '../lib/log-lines';
+import { getAccessToken } from '../lib/auth';
 
 interface LogEntry {
   id: string;
@@ -19,16 +21,7 @@ interface LiveLogsProps {
 
 const LOG_LEVELS = ['ALL', 'INFO', 'WARN', 'ERROR', 'DEBUG'] as const;
 
-function highlightText(text: string, query: string) {
-  if (!query) return text;
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
-  return parts.map((part, i) =>
-    part.toLowerCase() === query.toLowerCase()
-      ? `<mark class="bg-yellow-500/30 text-yellow-200 rounded px-0.5">${part}</mark>`
-      : part
-  ).join('');
-}
+const MAX_STREAMED_LINES = 500;
 
 export const LiveLogs = ({
   logs = [],
@@ -49,10 +42,79 @@ export const LiveLogs = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [liveFilter, setLiveFilter] = useState('');
+  const [debouncedLiveFilter, setDebouncedLiveFilter] = useState('');
+  const pausedRef = useRef(false);
+  const pendingRef = useRef<LogEntry[]>([]);
 
   useEffect(() => {
+    pausedRef.current = isPaused;
+    if (!isPaused && pendingRef.current.length > 0) {
+      const pending = pendingRef.current;
+      pendingRef.current = [];
+      setDisplayLogs((prev) => [...prev, ...pending].slice(-MAX_STREAMED_LINES));
+    }
+  }, [isPaused]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedLiveFilter(liveFilter), 300);
+    return () => clearTimeout(timer);
+  }, [liveFilter]);
+
+  // Live docker-log stream over WebSocket (idea #78). The server
+  // authenticates the token, checks app ownership, then forwards
+  // stdout+stderr line-wise with redaction and the filter applied.
+  useEffect(() => {
+    if (mode !== 'live' || !appId) return;
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(
+      `${protocol}//${window.location.hostname}:3001?appId=${encodeURIComponent(appId)}`,
+    );
+    ws.onopen = () => {
+      ws.send(
+        JSON.stringify({
+          type: 'subscribe',
+          appId,
+          token: getAccessToken() || '',
+          filter: debouncedLiveFilter || undefined,
+          tail: 100,
+        }),
+      );
+    };
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type !== 'log' || typeof msg.data !== 'string') return;
+        const entry: LogEntry = {
+          id: crypto.randomUUID(),
+          timestamp: new Date().toISOString(),
+          app: appId,
+          level: guessLogLevel(msg.data, msg.stream),
+          message: msg.data,
+        };
+        if (pausedRef.current) {
+          pendingRef.current = [...pendingRef.current, entry].slice(
+            -MAX_STREAMED_LINES,
+          );
+        } else {
+          setDisplayLogs((prev) => [...prev, entry].slice(-MAX_STREAMED_LINES));
+        }
+      } catch {
+        // Ignore malformed frames; the stream itself stays up.
+      }
+    };
+    return () => ws.close();
+  }, [mode, appId, debouncedLiveFilter]);
+
+  const seededRef = useRef(false);
+  useEffect(() => {
+    // While streaming, the socket owns the list; the prop only seeds it
+    // once (the parent passes a fresh array identity per render, which
+    // would otherwise wipe streamed lines).
+    if (appId && seededRef.current) return;
+    seededRef.current = true;
     setDisplayLogs(logs);
-  }, [logs]);
+  }, [logs, appId]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -156,6 +218,15 @@ export const LiveLogs = ({
               {isPaused ? 'â–¶ Resume' : 'â¸ Pause'}
             </button>
           )}
+          {mode === 'live' && appId && (
+            <input
+              type="text"
+              placeholder="Filter stream..."
+              value={liveFilter}
+              onChange={(e) => setLiveFilter(e.target.value)}
+              className="input-field min-w-[160px] text-sm"
+            />
+          )}
           {mode === 'live' && (
             <button onClick={() => setDisplayLogs([])} className="secondary-button">
               ðŸ—‘ Clear
@@ -238,14 +309,23 @@ export const LiveLogs = ({
                   {log.level}
                 </span>
                 <span className="text-blue-400 flex-shrink-0 w-24">{log.app}:</span>
-                <span
-                  className="flex-1 text-white/70"
-                  dangerouslySetInnerHTML={{
-                    __html: mode === 'search' && debouncedSearch
-                      ? highlightText(log.message, debouncedSearch)
-                      : log.message,
-                  }}
-                />
+                <span className="flex-1 text-white/70">
+                  {splitHighlight(
+                    log.message,
+                    mode === 'search' ? debouncedSearch : '',
+                  ).map((segment, i) =>
+                    segment.match ? (
+                      <mark
+                        key={i}
+                        className="bg-yellow-500/30 text-yellow-200 rounded px-0.5"
+                      >
+                        {segment.text}
+                      </mark>
+                    ) : (
+                      <span key={i}>{segment.text}</span>
+                    ),
+                  )}
+                </span>
               </div>
             ))}
           </div>

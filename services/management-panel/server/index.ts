@@ -14,6 +14,13 @@ import { promisify } from 'util';
 import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { sanitizeAuditValue } from './audit-sanitize.ts';
+import {
+  LogLineBuffer,
+  isValidContainerId,
+  matchesLogFilter,
+  parseLogSubscribe,
+  redactLogLine,
+} from './log-stream.ts';
 
 /**
  * Run a command as a child process and capture stdout/stderr.
@@ -189,6 +196,18 @@ const generalLimiter = rateLimit({
   message: { error: 'Too many requests, please try again later.' },
 });
 
+// Global ceiling for every /api route (idea #78 follow-up): the
+// route-specific limiters above stay stricter where they apply, this
+// one only bounds abuse of the remaining authenticated routes.
+// Generous on purpose — the panel polls several endpoints.
+const globalApiLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
+
 // Simple observability instrumentation
 const APP_VERSION = process.env.APP_VERSION || 'dev';
 const metrics: {
@@ -311,6 +330,7 @@ const corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://l
 app.use(cors({ origin: corsOrigins, credentials: true }));
 // Bound JSON bodies to contain memory-DoS via large payloads.
 app.use(express.json({ limit: '100kb' }));
+app.use('/api', globalApiLimiter);
 // Minimal security headers (helmet-equivalent subset without new dep).
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -355,17 +375,10 @@ function apiKeyMatches(rawKey: string, storedHash: string | null | undefined): b
  * @param res - Express response
  * @param next - Next middleware function
  */
-const verifyAuth = async (req: Request, res: Response, next: NextFunction) => {
-  const token = req.headers.authorization?.split('Bearer ')[1];
-  if (!token) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  const { data, error } = await supabase.auth.getUser(token);
-  if (data?.user) {
-    (req as any).user = data.user;
-    return next();
-  }
+async function authenticateToken(token: string): Promise<{ id: string } | null> {
+  if (!token) return null;
+  const { data } = await supabase.auth.getUser(token);
+  if (data?.user) return data.user;
 
   const keyPrefix = token.substring(0, 10);
   const { data: apiKeyRow } = await supabase
@@ -376,11 +389,22 @@ const verifyAuth = async (req: Request, res: Response, next: NextFunction) => {
     .maybeSingle();
 
   if (apiKeyRow && apiKeyMatches(token, apiKeyRow.key_hash)) {
-    (req as any).user = { id: apiKeyRow.user_id };
-    return next();
+    return { id: apiKeyRow.user_id };
   }
+  return null;
+}
 
-  return res.status(401).json({ error: 'Invalid token' });
+const verifyAuth = async (req: Request, res: Response, next: NextFunction) => {
+  const token = req.headers.authorization?.split('Bearer ')[1];
+  if (!token) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  const user = await authenticateToken(token);
+  if (!user) {
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+  (req as any).user = user;
+  return next();
 };
 
 /**
@@ -3594,13 +3618,13 @@ const flagSubscribers = new Set<WebSocket>();
 // Shared docker-stats sampler: one 5s interval per appId, broadcast to all
 // subscribers. Previously every subscriber spawned `docker stats` every 2s.
 const METRICS_INTERVAL_MS = 5000;
-const metricsSubs = new Map<string, { clients: Set<WebSocket>; timer: NodeJS.Timeout }>();
+const metricsSubs = new Map<string, { clients: Set<WebSocket>; timer: NodeJS.Timeout; containerId: string }>();
 
 async function sampleAppMetrics(appId: string) {
   const entry = metricsSubs.get(appId);
   if (!entry) return;
   try {
-    const { stdout } = await runCommand('docker', ['stats', appId, '--no-stream', '--format', '{{json .}}']);
+    const { stdout } = await runCommand('docker', ['stats', entry.containerId, '--no-stream', '--format', '{{json .}}']);
     const msg = JSON.stringify({ type: 'metrics', appId, data: JSON.parse(stdout) });
     for (const client of entry.clients) {
       if (client.readyState === WebSocket.OPEN) client.send(msg);
@@ -3608,10 +3632,10 @@ async function sampleAppMetrics(appId: string) {
   } catch {}
 }
 
-function subscribeMetrics(ws: WebSocket, appId: string) {
+function subscribeMetrics(ws: WebSocket, appId: string, containerId: string) {
   let entry = metricsSubs.get(appId);
   if (!entry) {
-    entry = { clients: new Set(), timer: setInterval(() => { void sampleAppMetrics(appId); }, METRICS_INTERVAL_MS) };
+    entry = { clients: new Set(), containerId, timer: setInterval(() => { void sampleAppMetrics(appId); }, METRICS_INTERVAL_MS) };
     metricsSubs.set(appId, entry);
   }
   entry.clients.add(ws);
@@ -3726,29 +3750,82 @@ wss.on('connection', (ws, req) => {
     return;
   }
 
-  // Original log streaming (for backward compatibility)
-  if (!appId) { ws.close(); return; }
+  // Log streaming (#78) and metrics: authenticated, ownership-checked.
+  // The token arrives in the subscribe message, never in the socket URL.
+  // Previously any unauthenticated client could stream `docker logs -f`
+  // for an arbitrary container id, stdout only, secrets included.
+  let logProcess: ReturnType<typeof spawn> | null = null;
+  const metricsApps = new Set<string>();
+
+  const sendError = (error: string) => {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'log_error', error }));
+    }
+  };
 
   ws.on('message', async (data) => {
+    let msg: any;
     try {
-      const msg = JSON.parse(data.toString());
-      if (msg.type === 'subscribe' && msg.appId) {
-        const logStream = spawn('docker', ['logs', '--tail', '100', '-f', msg.appId]);
-        logStream.stdout.on('data', (chunk) => {
+      msg = JSON.parse(data.toString());
+    } catch {
+      return;
+    }
+    if (msg.type !== 'subscribe' && msg.type !== 'subscribe:metrics') return;
+
+    const parsed = parseLogSubscribe(msg);
+    if ('error' in parsed) { sendError(parsed.error); return; }
+    const { appId: targetAppId, token, tail, filter } = parsed.request;
+
+    const user = await authenticateToken(token);
+    if (!user) { sendError('Invalid token'); return; }
+    const ownedApp = await getOwnedAppOrNull(targetAppId, user.id);
+    if (!ownedApp) { sendError('App not found'); return; }
+    if (!isValidContainerId(ownedApp.container_id)) {
+      sendError('No container associated with this app');
+      return;
+    }
+    const containerId = ownedApp.container_id;
+
+    if (msg.type === 'subscribe:metrics') {
+      subscribeMetrics(ws, targetAppId, containerId);
+      metricsApps.add(targetAppId);
+      return;
+    }
+
+    // One log stream per socket: a re-subscribe (e.g. new filter) replaces it.
+    logProcess?.kill();
+    const child = spawn('docker', ['logs', '--tail', String(tail), '-f', containerId]);
+    logProcess = child;
+    const emit = (stream: 'stdout' | 'stderr') => {
+      const buffer = new LogLineBuffer();
+      const sendLines = (lines: string[]) => {
+        for (const line of lines) {
+          if (!matchesLogFilter(line, filter)) continue;
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'log', appId: msg.appId, data: chunk.toString() }));
+            ws.send(JSON.stringify({
+              type: 'log', appId: targetAppId, stream, data: redactLogLine(line),
+            }));
           }
-        });
-        logStream.on('close', () => {
-          ws.send(JSON.stringify({ type: 'log_end', appId: msg.appId }));
-        });
-        ws.on('close', () => { logStream.kill(); });
+        }
+      };
+      child[stream]?.on('data', (chunk) => sendLines(buffer.push(chunk.toString())));
+      child.on('close', () => sendLines(buffer.flush()));
+    };
+    emit('stdout');
+    emit('stderr');
+    child.on('error', () => sendError('Docker is not available'));
+    child.on('close', () => {
+      if (logProcess === child) logProcess = null;
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'log_end', appId: targetAppId }));
       }
-      if (msg.type === 'subscribe:metrics' && msg.appId) {
-        subscribeMetrics(ws, msg.appId);
-        ws.on('close', () => unsubscribeMetrics(ws, msg.appId));
-      }
-    } catch {}
+    });
+    ws.send(JSON.stringify({ type: 'log_subscribed', appId: targetAppId, tail, filter }));
+  });
+
+  ws.on('close', () => {
+    logProcess?.kill();
+    for (const subscribedAppId of metricsApps) unsubscribeMetrics(ws, subscribedAppId);
   });
 });
 

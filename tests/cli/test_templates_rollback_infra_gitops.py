@@ -327,11 +327,27 @@ class TestDeploymentCommands:
 
 
 class TestLogsCommands:
-    def test_fetch(self, client, invoke):
+    def test_fetch(self, client, invoke, monkeypatch):
+        # --follow polls until Ctrl-C; simulate the interrupt in sleep.
+        import cli.ipilot.commands.infrastructure.logs as logs_module
+
+        def interrupt(_seconds):
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(logs_module.time, "sleep", interrupt)
         client.get_logs.return_value = ["line1"]
         result = invoke(["logs", "fetch", "srv-1", "--lines", "100", "--follow"])
         assert result.exit_code == 0
+        assert "line1" in result.output
+        assert "Stopped following logs." in result.output
         client.get_logs.assert_called_once_with("srv-1", 100, True)
+
+    def test_fetch_filter(self, client, invoke):
+        client.get_logs.return_value = ["INFO ok", "ERROR boom"]
+        result = invoke(["logs", "fetch", "srv-1", "--filter", "error"])
+        assert result.exit_code == 0
+        assert "ERROR boom" in result.output
+        assert "INFO ok" not in result.output
 
     def test_fetch_defaults(self, client, invoke):
         client.get_logs.return_value = []
