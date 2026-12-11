@@ -1,40 +1,32 @@
 /**
  * Pure helpers for rendering streamed log lines (idea #78).
- * Kept out of the component so escaping/highlighting is unit-testable:
- * log content is untrusted and must never reach the DOM as raw HTML.
+ * Kept out of the component so highlighting is unit-testable: log
+ * content is untrusted, so matches are returned as plain segments
+ * for React to render as text nodes — never as raw HTML.
  */
 
 export type LogLevel = 'INFO' | 'WARN' | 'ERROR' | 'DEBUG';
 
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+export interface HighlightSegment {
+  text: string;
+  match: boolean;
 }
 
 /**
- * Escape the message, then wrap case-insensitive matches of the query
- * in <mark>. Both sides are escaped before matching, so neither the
- * log line nor the query can inject markup.
+ * Split a log line into segments, marking case-insensitive matches
+ * of the query. The caller renders segments as text (matches wrapped
+ * in <mark>), so neither the line nor the query can inject markup.
  */
-export function highlightLogText(text: string, query: string): string {
-  const escapedText = escapeHtml(text);
-  if (!query) return escapedText;
-  const escapedQuery = escapeHtml(query).replace(
-    /[.*+?^${}()|[\]\\]/g,
-    '\\$&',
-  );
-  const parts = escapedText.split(new RegExp(`(${escapedQuery})`, 'gi'));
+export function splitHighlight(text: string, query: string): HighlightSegment[] {
+  if (!query) return [{ text, match: false }];
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
   return parts
-    .map((part) =>
-      part.toLowerCase() === escapeHtml(query).toLowerCase()
-        ? `<mark class="bg-yellow-500/30 text-yellow-200 rounded px-0.5">${part}</mark>`
-        : part,
-    )
-    .join('');
+    .filter((part) => part.length > 0)
+    .map((part) => ({
+      text: part,
+      match: part.toLowerCase() === query.toLowerCase(),
+    }));
 }
 
 /** Best-effort level from line content; stderr lines are at least WARN. */

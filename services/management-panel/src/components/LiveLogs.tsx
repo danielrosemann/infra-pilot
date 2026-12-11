@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { apiClient } from '../lib/api';
-import { highlightLogText, guessLogLevel } from '../lib/log-lines';
+import { splitHighlight, guessLogLevel } from '../lib/log-lines';
 import { getAccessToken } from '../lib/auth';
 
 interface LogEntry {
@@ -309,15 +309,23 @@ export const LiveLogs = ({
                   {log.level}
                 </span>
                 <span className="text-blue-400 flex-shrink-0 w-24">{log.app}:</span>
-                <span
-                  className="flex-1 text-white/70"
-                  dangerouslySetInnerHTML={{
-                    __html: highlightLogText(
-                      log.message,
-                      mode === 'search' ? debouncedSearch : '',
+                <span className="flex-1 text-white/70">
+                  {splitHighlight(
+                    log.message,
+                    mode === 'search' ? debouncedSearch : '',
+                  ).map((segment, i) =>
+                    segment.match ? (
+                      <mark
+                        key={i}
+                        className="bg-yellow-500/30 text-yellow-200 rounded px-0.5"
+                      >
+                        {segment.text}
+                      </mark>
+                    ) : (
+                      <span key={i}>{segment.text}</span>
                     ),
-                  }}
-                />
+                  )}
+                </span>
               </div>
             ))}
           </div>
