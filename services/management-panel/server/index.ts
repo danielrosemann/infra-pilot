@@ -196,6 +196,18 @@ const generalLimiter = rateLimit({
   message: { error: 'Too many requests, please try again later.' },
 });
 
+// Global ceiling for every /api route (idea #78 follow-up): the
+// route-specific limiters above stay stricter where they apply, this
+// one only bounds abuse of the remaining authenticated routes.
+// Generous on purpose — the panel polls several endpoints.
+const globalApiLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
+
 // Simple observability instrumentation
 const APP_VERSION = process.env.APP_VERSION || 'dev';
 const metrics: {
@@ -318,6 +330,7 @@ const corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://l
 app.use(cors({ origin: corsOrigins, credentials: true }));
 // Bound JSON bodies to contain memory-DoS via large payloads.
 app.use(express.json({ limit: '100kb' }));
+app.use('/api', globalApiLimiter);
 // Minimal security headers (helmet-equivalent subset without new dep).
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
