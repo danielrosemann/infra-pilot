@@ -121,7 +121,7 @@ export default function App() {
     localStorage.setItem('locale', l);
   }, []);
 
-  const direction = useMemo(() => isRTL(locale) ? 'rtl' : 'ltr', [locale]);
+  const direction = useMemo<'ltr' | 'rtl'>(() => (isRTL(locale) ? 'rtl' : 'ltr'), [locale]);
   const i18nCtx = useMemo(() => ({ locale, setLocale, direction }), [locale, setLocale, direction]);
 
   useEffect(() => {

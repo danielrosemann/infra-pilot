@@ -1212,8 +1212,8 @@ class APIClient {
   }
 
   // Generic HTTP helpers for v3 features
-  async get(url: string, params?: any): Promise<any> {
-    const res = await this.api.get(url, { params });
+  async get<T = any>(url: string, params?: any): Promise<T> {
+    const res = await this.api.get<T>(url, { params });
     return res.data;
   }
   async post(url: string, data?: any): Promise<any> {
