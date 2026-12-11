@@ -144,4 +144,3 @@ deployments, because the Docker socket is privileged.
 ## Performance
 
 See [docs/PERFORMANCE.md](../../docs/PERFORMANCE.md) for the living performance log (subprocess, polling, payload notes).
-

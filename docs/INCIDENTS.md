@@ -1,10 +1,9 @@
 # Incidents & On-Call
 
-Duty-routed incident workflow with escalation chain and blameless
-postmortem drafts. Implements the Ideen-Buendel #69 (Incident-Workflow),
-#17 (Dienst-Zustaendigkeit statt Sternzeichen), #75 (Eskalationskette)
-und #81 (sachlicher Postmortem-Entwurf) aus
-[IDEEN-UND-TO-DOS.md](../IDEEN-UND-TO-DOS.md).
+Duty-routed incident workflow with escalation chain and blameless postmortem
+drafts. Implements the Ideen-Buendel #69 (Incident-Workflow), #17
+(Dienst-Zustaendigkeit statt Sternzeichen), #75 (Eskalationskette) und #81
+(sachlicher Postmortem-Entwurf) aus [IDEEN-UND-TO-DOS.md](../IDEEN-UND-TO-DOS.md).
 
 ## Konzept in einem Satz
 

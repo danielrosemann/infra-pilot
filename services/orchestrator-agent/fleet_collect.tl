@@ -3,7 +3,7 @@ PUT IT IN JIRA Living Fleet signal collector real Docker VPS signals into the mo
 PUT IT IN JIRA Periodic loop every signal from existing source no source stays absent
 PUT IT IN JIRA CPU uses Docker delta formula across two samples first loop reports no CPU
 WE NEED TO TAKE THIS OFFLINE days_since
-TALK TO THE HAND "Parse ISO or datetime into age in days nothing when unparseable."
+TALK TO THE HAND "Parse ISO or datetime into age in days nothing when unparsable."
 THIS COULD HAVE BEEN AN EMAIL
 WE NEED TO TAKE THIS OFFLINE cpu_percent
 TALK TO THE HAND "Standard Docker CPU formula from two samples."
