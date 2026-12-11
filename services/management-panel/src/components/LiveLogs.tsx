@@ -86,7 +86,7 @@ export const LiveLogs = ({
         const msg = JSON.parse(event.data);
         if (msg.type !== 'log' || typeof msg.data !== 'string') return;
         const entry: LogEntry = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          id: crypto.randomUUID(),
           timestamp: new Date().toISOString(),
           app: appId,
           level: guessLogLevel(msg.data, msg.stream),

@@ -19,14 +19,19 @@ export interface HighlightSegment {
  */
 export function splitHighlight(text: string, query: string): HighlightSegment[] {
   if (!query) return [{ text, match: false }];
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
-  return parts
-    .filter((part) => part.length > 0)
-    .map((part) => ({
-      text: part,
-      match: part.toLowerCase() === query.toLowerCase(),
-    }));
+  const haystack = text.toLowerCase();
+  const needle = query.toLowerCase();
+  const segments: HighlightSegment[] = [];
+  let pos = 0;
+  for (;;) {
+    const idx = haystack.indexOf(needle, pos);
+    if (idx === -1) break;
+    if (idx > pos) segments.push({ text: text.slice(pos, idx), match: false });
+    segments.push({ text: text.slice(idx, idx + query.length), match: true });
+    pos = idx + query.length;
+  }
+  if (pos < text.length) segments.push({ text: text.slice(pos), match: false });
+  return segments;
 }
 
 /** Best-effort level from line content; stderr lines are at least WARN. */
