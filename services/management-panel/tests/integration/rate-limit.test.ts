@@ -70,9 +70,9 @@ describe('customers rate-limiting middleware', () => {
     assert.equal(secondRemaining, firstRemaining - 1, 'Remaining count should decrement by 1 per request');
   });
 
-  it('non-customer routes are not subject to the customers rate limiter', async () => {
+  it('non-customer routes use the global limiter, not the customers limiter', async () => {
     const { headers } = await requestWithHeaders(server, 'GET', '/api/apps', undefined, 'token');
-    assert.ok(!('ratelimit-limit' in headers), 'GET /api/apps must not emit RateLimit-Limit (no rate limiter on this route)');
+    assert.equal(headers['ratelimit-limit'], '600', 'GET /api/apps must emit the global RateLimit-Limit of 600');
   });
 
   it('GET /api/customers returns 429 after exceeding the 60-request limit', async () => {
