@@ -26,6 +26,12 @@ export interface CreatureExplanationRow {
 
 export interface CreatureView {
   workload_id: string;
+  /**
+   * Current container instance of the workload (changes on rebuild).
+   * The dashboard joins creatures to apps via this id; absent/null for
+   * views produced before the identity split.
+   */
+  container_id?: string | null;
   display_name: string;
   mood: CreatureMood;
   stage: string;

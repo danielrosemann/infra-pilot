@@ -1,6 +1,7 @@
 """Health checks, metrics, cloning, and usage history for VPS containers."""
 
 import os
+import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -59,6 +60,9 @@ class MonitoringMixin:
 
             new_info = dict(instance_info)
             new_info["container_id"] = new_container.id
+            # A clone is a new workload, not the same one rebuilt: it
+            # gets its own identity (and its own creature).
+            new_info["workload_id"] = uuid.uuid4().hex
             new_info["created_at"] = datetime.now().isoformat()
             new_info["cloned_from"] = container_id
             self.vps_instances[new_container.id] = new_info
