@@ -154,14 +154,31 @@ class ApiClient:
 
     def list_flags(self) -> Any:
         return self._get("/feature-flags")
+
     def evaluate_flags(self) -> Any:
         return self._get("/feature-flags/evaluate")
+
     def create_flag(self, key: str, description: str = "") -> Any:
         return self._post("/feature-flags", {"key": key, "description": description})
-    def set_flag_rule(self, key: str, environment: str, enabled: bool, rollout: int = 0) -> Any:
-        return self._request("PATCH", f"/feature-flags/{key}", {"rule": {"environment": environment, "enabled": enabled, "rollout_percentage": rollout}})
+
+    def set_flag_rule(
+        self, key: str, environment: str, enabled: bool, rollout: int = 0
+    ) -> Any:
+        return self._request(
+            "PATCH",
+            f"/feature-flags/{key}",
+            {
+                "rule": {
+                    "environment": environment,
+                    "enabled": enabled,
+                    "rollout_percentage": rollout,
+                }
+            },
+        )
+
     def kill_flag(self, key: str) -> Any:
         return self._post(f"/feature-flags/{key}/kill")
+
     def login(self, api_key: str) -> Any:
         """Authenticate with an API key.
 
@@ -814,6 +831,4 @@ class ApiClient:
 
     def get_postmortem_draft(self, incident_id: str) -> Any:
         """Fetch the blameless postmortem DRAFT (always unreviewed)."""
-        return self._request(
-            "GET", f"/v1/incidents/{incident_id}/postmortem"
-        )
+        return self._request("GET", f"/v1/incidents/{incident_id}/postmortem")

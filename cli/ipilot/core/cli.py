@@ -11,7 +11,6 @@ from ..config import DEFAULT_API_URL, load_config
 logger = logging.getLogger(__name__)
 
 
-
 def create_app() -> typer.Typer:
     """Create and configure the main Typer CLI application.
 

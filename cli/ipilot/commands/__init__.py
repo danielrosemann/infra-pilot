@@ -16,7 +16,9 @@ register("logs", "Logs")(logs_app)
 
 from .apikeys import app as apikeys_app
 from .doctor import app as doctor_app
+from .feature_flags import app as feature_flags_app
 from .gitops import app as gitops_app
+from .incidents import app as incidents_app
 from .inventory import app as inventory_app
 from .pet import app as pet_app
 from .plugins import app as plugins_app
@@ -26,8 +28,6 @@ from .ssh import app as ssh_app
 from .templates import app as templates_app
 from .tui import app as tui_app
 from .webhooks import app as webhooks_app
-from .feature_flags import app as feature_flags_app
-from .incidents import app as incidents_app
 
 register("gitops", "Infrastructure as Code (GitOps)")(gitops_app)
 register("ssh", "SSH session management")(ssh_app)

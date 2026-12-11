@@ -113,12 +113,8 @@ def list(
             ):
                 continue
             p = os.path.join(out, n)
-            rows.append(
-                {"file": n, "size_bytes": os.path.getsize(p), "age": _age(p)}
-            )
-        print_output(
-            {"backups": rows, "out": out}, ctx.obj.get("output", "table")
-        )
+            rows.append({"file": n, "size_bytes": os.path.getsize(p), "age": _age(p)})
+        print_output({"backups": rows, "out": out}, ctx.obj.get("output", "table"))
         return
     if dry_run:
         path = f"/backup-jobs?app_id={server}" if server else "/backup-jobs"
@@ -187,8 +183,14 @@ def create(
     )
     if server is None:
         cmd = _build_local_backup_cmd(
-            keep, out, s3_target, borg_repo, rclone_remote,
-            skip_redis, skip_grafana, dry_run,
+            keep,
+            out,
+            s3_target,
+            borg_repo,
+            rclone_remote,
+            skip_redis,
+            skip_grafana,
+            dry_run,
         )
         if dry_run:
             print_output(

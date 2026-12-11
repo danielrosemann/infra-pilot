@@ -22,29 +22,50 @@ FEATURES = [
 
 def staffelstab(von: str, an: str, offene_punkte: list) -> dict:
     """Feature 41: On-Call-Uebergabe als Staffellauf."""
-    return {"von": von, "an": an, "staffel": "uebergeben",
-            "mitgegeben": offene_punkte}
+    return {"von": von, "an": an, "staffel": "uebergeben", "mitgegeben": offene_punkte}
 
 
-def incident_krimi(opfer: str, tatzeit: str, verdaechtige: list,
-                   aufloesung: str, incident_modus: bool = False) -> dict:
+def incident_krimi(
+    opfer: str,
+    tatzeit: str,
+    verdaechtige: list,
+    aufloesung: str,
+    incident_modus: bool = False,
+) -> dict:
     """Feature 42: Postmortem als Krimi-Kapitel. Fakten echt, Ton Dekor."""
     if incident_modus:
-        return {"titel": f"Incident {opfer} um {tatzeit}", "verdaechtige": verdaechtige,
-                "aufloesung": aufloesung, "fakten_zeigen": verdaechtige}
-    kapitel = (f"Kapitel 1: {opfer} wurde um {tatzeit} leblos aufgefunden. "
-               f"Verdaechtig: {', '.join(verdaechtige)}. Aufloesung: {aufloesung}.")
-    return {"titel": "Der Fall " + opfer, "kapitel": kapitel,
-            "fakten_zeigen": {"tatzeit": tatzeit, "verdaechtige": verdaechtige,
-                              "aufloesung": aufloesung}}
+        return {
+            "titel": f"Incident {opfer} um {tatzeit}",
+            "verdaechtige": verdaechtige,
+            "aufloesung": aufloesung,
+            "fakten_zeigen": verdaechtige,
+        }
+    kapitel = (
+        f"Kapitel 1: {opfer} wurde um {tatzeit} leblos aufgefunden. "
+        f"Verdaechtig: {', '.join(verdaechtige)}. Aufloesung: {aufloesung}."
+    )
+    return {
+        "titel": "Der Fall " + opfer,
+        "kapitel": kapitel,
+        "fakten_zeigen": {
+            "tatzeit": tatzeit,
+            "verdaechtige": verdaechtige,
+            "aufloesung": aufloesung,
+        },
+    }
 
 
 def tagebuch(app: str, restarts: int, incident_modus: bool = False) -> dict:
     """Feature 43: Deploy-Tagebuch aus Containersicht."""
     if incident_modus:
-        return {"eintrag": f"{app}: {restarts} Restarts (Rolling Update).", "fakten_zeigen": {"restarts": restarts}}
-    eintrag = (f"Tag 12: Heute wurde ich {restarts}x neugestartet. "
-               "Der Mensch nennt es Rolling Update. Ich nenne es Umzug.")
+        return {
+            "eintrag": f"{app}: {restarts} Restarts (Rolling Update).",
+            "fakten_zeigen": {"restarts": restarts},
+        }
+    eintrag = (
+        f"Tag 12: Heute wurde ich {restarts}x neugestartet. "
+        "Der Mensch nennt es Rolling Update. Ich nenne es Umzug."
+    )
     return {"eintrag": eintrag, "fakten_zeigen": {"restarts": restarts}}
 
 
@@ -63,16 +84,25 @@ def neuling_erklaerung(zustand: dict, technisch: bool = False) -> dict:
     apps = zustand.get("apps_up", 0)
     einfach = f"Alles gut! {apps} Programme laufen und spielen miteinander."
     if technisch:
-        return {"text": f"{apps} Services healthy. Details im Dashboard.", "modus": "technisch"}
+        return {
+            "text": f"{apps} Services healthy. Details im Dashboard.",
+            "modus": "technisch",
+        }
     return {"text": einfach, "modus": "einfach", "umschalter": "jetzt technisch"}
 
 
 def abschied(app: str, uptime_tage: int, letztes_log: str) -> dict:
     """Feature 49: wuerdevolles Stilllegen statt kommentarlosem Delete."""
-    testament = (f"Hier ruht {app} nach {uptime_tage} Tagen treuem Dienst. "
-                 f"Letzte Worte: {letztes_log[:120]}")
-    return {"app": app, "testament": testament, "archiv_snapshot": True,
-            "memorial_eintrag": True}
+    testament = (
+        f"Hier ruht {app} nach {uptime_tage} Tagen treuem Dienst. "
+        f"Letzte Worte: {letztes_log[:120]}"
+    )
+    return {
+        "app": app,
+        "testament": testament,
+        "archiv_snapshot": True,
+        "memorial_eintrag": True,
+    }
 
 
 def register_fun_wave5(app) -> None:
@@ -81,8 +111,12 @@ def register_fun_wave5(app) -> None:
 
     async def _tagebuch(request: web.Request) -> web.Response:
         q = request.rel_url.query
-        return web.json_response(tagebuch(
-            request.match_info["app"], int(q.get("restarts", 0) or 0),
-            incident_modus=q.get("incident_modus") == "1"))
+        return web.json_response(
+            tagebuch(
+                request.match_info["app"],
+                int(q.get("restarts", 0) or 0),
+                incident_modus=q.get("incident_modus") == "1",
+            )
+        )
 
     app.router.add_get("/api/fun/tagebuch/{app}", _tagebuch)

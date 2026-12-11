@@ -53,7 +53,8 @@ class APIClient {
         if ((res.config.method || 'get') !== 'get') this.getCache.clear();
         return res;
       },
-      (err) => Promise.reject(err),
+      (err: unknown) =>
+        Promise.reject(err instanceof Error ? err : new Error("API request failed")),
     );
   }
 
@@ -64,34 +65,33 @@ class APIClient {
    */
   private installGetCache() {
     const rawGet = this.api.get.bind(this.api);
-    const client = this;
-    this.api.get = (async function (url: string, config?: AxiosRequestConfig) {
+    this.api.get = (async (url: string, config?: AxiosRequestConfig) => {
       const key = `${url}|${JSON.stringify(config?.params ?? null)}`;
-      const hit = client.getCache.get(key);
+      const hit = this.getCache.get(key);
       const hidden = typeof document !== 'undefined' && document.hidden;
       if (hit && (hidden || Date.now() - hit.at < GET_CACHE_TTL_MS)) {
         return { data: hit.data, status: 200, statusText: 'OK', headers: {}, config: config ?? {} };
       }
-      const ongoing = client.getInflight.get(key);
+      const ongoing = this.getInflight.get(key);
       if (ongoing) return ongoing;
       const pending = rawGet(url, config).then(
         (res) => {
-          client.getInflight.delete(key);
-          if (client.getCache.size >= GET_CACHE_MAX_ENTRIES) {
-            const oldest = client.getCache.keys().next();
-            if (!oldest.done) client.getCache.delete(oldest.value);
+          this.getInflight.delete(key);
+          if (this.getCache.size >= GET_CACHE_MAX_ENTRIES) {
+            const oldest = this.getCache.keys().next();
+            if (!oldest.done) this.getCache.delete(oldest.value);
           }
-          client.getCache.set(key, { at: Date.now(), data: res.data });
+          this.getCache.set(key, { at: Date.now(), data: res.data });
           return res;
         },
         (err) => {
-          client.getInflight.delete(key);
+          this.getInflight.delete(key);
           throw err;
         },
       );
-      client.getInflight.set(key, pending);
+      this.getInflight.set(key, pending);
       return pending;
-    }) as typeof client.api.get;
+    }) as typeof this.api.get;
   }
 
   setToken(token: string) {

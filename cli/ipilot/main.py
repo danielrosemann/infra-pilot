@@ -20,7 +20,6 @@ attach_to_app(app)
 
 
 @app.command()
-
 def login(
     ctx: typer.Context,
     api_key: str = typer.Argument(..., help="Your API key"),
