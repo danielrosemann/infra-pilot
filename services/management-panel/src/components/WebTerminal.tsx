@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Terminal as TerminalIcon, Maximize2, Minimize2 } from 'lucide-react';
+import { getAccessToken } from '../lib/auth';
 
 interface WebTerminalProps {
   appId: string;
@@ -23,10 +24,19 @@ export function WebTerminal({ appId, containerId }: WebTerminalProps) {
     const ws = new WebSocket(`${protocol}//${window.location.hostname}:3001?appId=${appId}`);
     wsRef.current = ws;
 
+    // Authenticated log subscribe (#78): token in the message, not the URL.
+    ws.onopen = () => {
+      ws.send(JSON.stringify({
+        type: 'subscribe', appId, token: getAccessToken() || '', tail: 100,
+      }));
+    };
+
     ws.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data);
         if (msg.type === 'log') setLines(prev => [...prev.slice(-500), msg.data]);
+        if (msg.type === 'log_error') setLines(prev => [...prev, `--- ${msg.error} ---`]);
+        if (msg.type === 'log_end') setLines(prev => [...prev, '--- Log stream ended ---']);
       } catch {
         setLines(prev => [...prev.slice(-500), event.data]);
       }
@@ -38,11 +48,16 @@ export function WebTerminal({ appId, containerId }: WebTerminalProps) {
     return () => ws.close();
   }, [appId, containerId]);
 
+  // Read-only log tail: the input is a server-side filter, not a shell.
+  // (The old 'exec' message was never handled by the log socket.)
   const sendCommand = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || !wsRef.current) return;
-    setLines(prev => [...prev, `$ ${input}`]);
-    wsRef.current.send(JSON.stringify({ type: 'exec', command: input }));
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    const filter = input.trim();
+    setLines([filter ? `--- Filtering logs: ${filter} ---` : '--- Showing all logs ---']);
+    wsRef.current.send(JSON.stringify({
+      type: 'subscribe', appId, token: getAccessToken() || '', tail: 100, filter,
+    }));
     setInput('');
   };
 
@@ -60,7 +75,7 @@ export function WebTerminal({ appId, containerId }: WebTerminalProps) {
       </div>
       <form onSubmit={sendCommand} className="flex bg-gray-900 border-t border-gray-800">
         <span className="px-3 py-2 text-green-400 font-mono text-sm">$</span>
-        <input value={input} onChange={e => setInput(e.target.value)} className="flex-1 bg-transparent px-2 py-2 text-sm text-green-400 font-mono outline-none" placeholder="Type a command..." />
+        <input value={input} onChange={e => setInput(e.target.value)} className="flex-1 bg-transparent px-2 py-2 text-sm text-green-400 font-mono outline-none" placeholder="Filter logs (Enter, empty = all)..." />
       </form>
     </div>
   );
