@@ -2,6 +2,9 @@
 
 Status: **BARECODE v0 landed (single session, untested).** Skeleton exists;
 all Phase 1–6 hardening, signal inventory, tests, and docs units are still open.
+Phase 1 creature identity (§2.1) has landed: creatures are keyed by the
+stable `workload_id` on the instance record, with adoption of
+container-keyed creatures and retirement of deleted workloads.
 This file remains the single brief for implementing agents. Do not invent
 contracts that contradict this plan without updating it first. Do not write
 placeholder/demo behaviour: every phase below must work end-to-end
@@ -15,7 +18,7 @@ Barecode v0 files (untested, no deps installed, nothing run):
 | Fleet routes (wired) | `services/orchestrator-agent/webhook_server.py` (`/api/v1/fleet/…`) |
 | CLI `ipilot pet list/status/rename` (registered) | `cli/ipilot/commands/pet.py`, `cli/ipilot/commands/__init__.py` |
 | Discord `/pet`, `/pet-status` (registered) | `services/discord-service/modules/petCommands.js`, `services/discord-service/index.js` |
-| Panel `<FleetPet>` (mounted in `AppCard.tsx`; `Dashboard.tsx` passes the creature matching `app.container_id`) | `services/management-panel/src/components/FleetPet.tsx` |
+| Panel `<FleetPet>` (mounted in `AppCard.tsx`; `Dashboard.tsx` passes the creature whose `container_id` matches `app.container_id`) | `services/management-panel/src/components/FleetPet.tsx` |
 
 Sources of truth this plan builds on (read before coding):
 
@@ -104,6 +107,17 @@ same identity the panel/orchestrator already use for an app/container
   un-creatured workloads in the panel once the feature is enabled.
   Adoption/backfill for pre-existing workloads is part of Phase 1
   (§10).
+
+Implementation (Phase 1): the orchestrator instance record carries a
+stable `workload_id` (minted at creation, persisted in the record
+metadata, carried across restore/rebuild because the record itself is
+re-keyed to the new container). The collector keys creatures by
+`workload_id` and records the current `container_id` on the creature
+for the panel join. Records predating workload ids get one minted on
+first sight and their container-keyed creature is adopted unchanged.
+A clone is a new workload with its own `workload_id` and creature.
+Creatures whose workload disappears are retired; if the workload is
+seen again, the next refresh un-retires it.
 
 ### 2.2 Vital signs (the model)
 

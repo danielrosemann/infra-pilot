@@ -16,20 +16,30 @@ function creature(over: Partial<CreatureView> = {}): CreatureView {
 }
 
 describe('creaturesByWorkloadId', () => {
-  it('indexes creatures by workload id (container id)', () => {
+  it('indexes creatures by current container id for the app join', () => {
     const byId = creaturesByWorkloadId([
-      creature({ workload_id: 'abc' }),
-      creature({ workload_id: 'def', mood: 'hungry' }),
+      creature({ workload_id: 'w-1', container_id: 'abc' }),
+      creature({ workload_id: 'w-2', container_id: 'def', mood: 'hungry' }),
     ]);
-    assert.equal(byId.get('abc')?.display_name, 'web');
+    assert.equal(byId.get('abc')?.workload_id, 'w-1');
     assert.equal(byId.get('def')?.mood, 'hungry');
+    assert.equal(byId.get('w-1'), undefined);
     assert.equal(byId.get('missing'), undefined);
   });
 
-  it('last creature wins on duplicate workload id', () => {
+  it('falls back to workload id when no container id is present', () => {
     const byId = creaturesByWorkloadId([
-      creature({ workload_id: 'abc', mood: 'content' }),
-      creature({ workload_id: 'abc', mood: 'sick' }),
+      creature({ workload_id: 'abc' }),
+      creature({ workload_id: 'def', container_id: null, mood: 'hungry' }),
+    ]);
+    assert.equal(byId.get('abc')?.display_name, 'web');
+    assert.equal(byId.get('def')?.mood, 'hungry');
+  });
+
+  it('last creature wins on duplicate container id', () => {
+    const byId = creaturesByWorkloadId([
+      creature({ workload_id: 'w-1', container_id: 'abc', mood: 'content' }),
+      creature({ workload_id: 'w-2', container_id: 'abc', mood: 'sick' }),
     ]);
     assert.equal(byId.get('abc')?.mood, 'sick');
   });

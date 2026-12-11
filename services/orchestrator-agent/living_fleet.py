@@ -227,6 +227,7 @@ def get_or_birth(
         now = time.time()
         creature = {
             "workload_id": workload_id,
+            "container_id": None,
             "display_name": display_name or workload_id,
             "born_at": now,
             "retired": False,
@@ -252,6 +253,7 @@ def refresh(workload_id: str, signals: Dict[str, Any]) -> Dict[str, Any]:
             return public_view(
                 {
                     "workload_id": workload_id,
+                    "container_id": signals.get("container_id"),
                     "display_name": workload_id,
                     "mood": compute_mood(vitals, signals),
                     "stage": "egg",
@@ -273,6 +275,14 @@ def refresh(workload_id: str, signals: Dict[str, Any]) -> Dict[str, Any]:
     down_minutes = (time.time() - down_since) / 60.0 if down_since else 0.0
     creature["vitals"] = vitals
     creature["last_signals"] = signals
+    # Identity (plan §2.1): the creature is keyed by the stable workload
+    # id; the container id is just its current instance and changes on
+    # rebuild. A workload seen again was not permanently deleted, so a
+    # refresh also un-retires it.
+    container_id = signals.get("container_id")
+    if isinstance(container_id, str) and container_id:
+        creature["container_id"] = container_id
+    creature["retired"] = False
     creature["mood"] = compute_mood(vitals, signals, down_minutes)
     age_days = (time.time() - creature["born_at"]) / 86400.0
     creature["stage"] = stage_for_age_days(age_days)
@@ -286,6 +296,7 @@ def public_view(
     signals = signals or {}
     return {
         "workload_id": creature["workload_id"],
+        "container_id": creature.get("container_id"),
         "display_name": creature["display_name"],
         "mood": creature["mood"],
         "stage": creature["stage"],
@@ -305,6 +316,50 @@ def rename(workload_id: str, display_name: str) -> Optional[Dict[str, Any]]:
     creature["display_name"] = display_name.strip()[:64]
     _save_all(data)
     return public_view(creature)
+
+
+def adopt(old_key: str, new_key: str) -> bool:
+    """Re-key a creature to its stable workload id (Phase 1 backfill).
+
+    Creatures born before workload ids existed are keyed by container
+    id. Adoption moves the record unchanged — born_at, display_name and
+    history survive — so a rebuild no longer resets the creature.
+    No-op when there is nothing to adopt or the target already exists.
+    """
+    if not old_key or not new_key or old_key == new_key:
+        return False
+    data = _load_all()
+    creature = data.get(old_key)
+    if creature is None or new_key in data:
+        return False
+    creature["workload_id"] = new_key
+    if not creature.get("container_id"):
+        creature["container_id"] = old_key
+    data[new_key] = creature
+    del data[old_key]
+    _save_all(data)
+    logger.info("fleet adopt: %s -> %s", old_key, new_key)
+    return True
+
+
+def retire_missing(active_workload_ids: Any) -> int:
+    """Retire creatures whose workload no longer exists (plan §2.1).
+
+    Retired creatures stay in the store as read-only history and are
+    hidden from the list; a later refresh un-retires them, so a
+    transient empty inventory cannot destroy anything.
+    """
+    active = set(active_workload_ids)
+    data = _load_all()
+    retired = 0
+    for workload_id, creature in data.items():
+        if workload_id not in active and not creature.get("retired"):
+            creature["retired"] = True
+            retired += 1
+    if retired:
+        _save_all(data)
+        logger.info("fleet retire: %d creature(s) retired", retired)
+    return retired
 
 
 # --- aiohttp handlers (registered in webhook_server.py) ---

@@ -1,6 +1,7 @@
 """Creation, lifecycle, and resource management for VPS containers."""
 
 import os
+import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -46,6 +47,10 @@ class LifecycleMixin:
 
             instance_info = {
                 "container_id": container.id,
+                # Stable workload identity (Living Fleet plan §2.1): the
+                # record — and its creature — survives container rebuilds,
+                # which only change container_id.
+                "workload_id": uuid.uuid4().hex,
                 "user_id": user_id,
                 "created_at": datetime.now().isoformat(),
                 "last_billing": datetime.now().isoformat(),

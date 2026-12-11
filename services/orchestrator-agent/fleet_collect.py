@@ -6,14 +6,19 @@ Docker container attrs/stats, the VPS instance record, or the snapshots table.
 Signals with no source stay absent (never defaulted). CPU uses the standard
 Docker delta formula across two loop samples (the previous sample persists in
 the creature's saved signals); the first loop after a restart reports no CPU.
+
+Creature identity (plan §2.1): creatures are keyed by the stable
+``workload_id`` stored on the instance record, never by container id, so a
+rebuild keeps the same creature. Records predating workload ids get one
+minted on first sight and their container-keyed creature is adopted.
 """
 
 import asyncio
 import logging
 import os
-import time
+import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict
+from typing import Any, Dict, Tuple
 
 import living_fleet
 
@@ -110,6 +115,26 @@ async def _docker_signals(
     return signals
 
 
+def resolve_workload_id(record: Any, container_id: str) -> Tuple[str, bool]:
+    """Stable workload identity for an instance record.
+
+    Returns ``(workload_id, minted)``. A record without a workload id
+    gets one minted into the record (the caller persists it) and any
+    creature still keyed by container id is adopted onto it. A record
+    that is not a dict cannot carry an id, so it keeps the legacy
+    container-id keying.
+    """
+    if not isinstance(record, dict):
+        return container_id, False
+    workload_id = record.get("workload_id")
+    if isinstance(workload_id, str) and workload_id:
+        return workload_id, False
+    workload_id = uuid.uuid4().hex
+    record["workload_id"] = workload_id
+    living_fleet.adopt(container_id, workload_id)
+    return workload_id, True
+
+
 async def collect_once() -> Dict[str, Dict[str, Any]]:
     """Refresh every known workload once. Returns workload_id -> public view."""
     from vps_manager import VPSManager
@@ -121,14 +146,29 @@ async def collect_once() -> Dict[str, Dict[str, Any]]:
     except Exception:
         stored = {}
     views: Dict[str, Dict[str, Any]] = {}
+    active: set = set()
+    minted = False
     for container_id, info in instances.items():
         try:
-            prev_cpu = ((stored.get(container_id) or {}).get("last_signals") or {}).get(
-                "cpu_prev"
-            )
+            workload_id, was_minted = resolve_workload_id(info, container_id)
+        except Exception as exc:
+            # Identity resolution must never kill the loop or retire a
+            # live creature: fall back to legacy container-id keying.
+            logger.warning("fleet identity failed for %s: %s", container_id, exc)
+            workload_id, was_minted = container_id, False
+        minted = minted or was_minted
+        active.add(workload_id)
+        try:
+            prev_cpu = (
+                (stored.get(workload_id) or stored.get(container_id) or {}).get(
+                    "last_signals"
+                )
+                or {}
+            ).get("cpu_prev")
             if not isinstance(prev_cpu, dict):
                 prev_cpu = None
             signals = await _docker_signals(vm, container_id, info or {}, prev_cpu)
+            signals["container_id"] = container_id
             age = _days_since((info or {}).get("created_at"))
             if age is not None:
                 signals["days_since_deploy"] = age
@@ -147,9 +187,17 @@ async def collect_once() -> Dict[str, Dict[str, Any]]:
                 logger.debug(
                     "fleet snapshots unavailable for %s: %s", container_id, exc
                 )
-            views[container_id] = living_fleet.refresh(container_id, signals)
+            views[workload_id] = living_fleet.refresh(workload_id, signals)
         except Exception as exc:
             logger.warning("fleet refresh failed for %s: %s", container_id, exc)
+    if minted:
+        # Persist minted workload ids so identity survives restarts;
+        # save_instances already falls back DB -> JSON on its own.
+        try:
+            await vm.save_instances()
+        except Exception as exc:
+            logger.warning("fleet workload id persist failed: %s", exc)
+    living_fleet.retire_missing(active)
     return views
 
 
