@@ -20,8 +20,8 @@ def _flags_enabled() -> bool:
     if os.getenv("FEATURE_FLAGS_ENABLED", "false").lower() != "true":
         return os.getenv("LIVING_FLEET_ENABLED", "false").lower() == "true"
     try:
-        from .feature_flags import client as _flag_client
-        from .feature_flags import is_enabled
+        from feature_flags import client as _flag_client
+        from feature_flags import is_enabled
 
         _flag_client.start()
         return is_enabled("living_fleet", default=False)

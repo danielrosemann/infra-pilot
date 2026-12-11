@@ -540,6 +540,88 @@ paths:
           description: Invalid JSON body or missing display_name
         "404":
           description: Unknown or retired workload (or living fleet disabled)
+  /api/v1/cron-jobs:
+    get:
+      tags: [Cron Jobs]
+      summary: List cron jobs with next run, missed runs and failure state
+      responses:
+        "200":
+          description: List of cron job views
+        "404":
+          description: Cron jobs disabled
+    post:
+      tags: [Cron Jobs]
+      summary: Register a cron job (5-field schedule, target identifier, no execution)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, schedule, target]
+              properties:
+                name: { type: string }
+                schedule: { type: string }
+                target: { type: string }
+                max_runtime_seconds: { type: integer }
+                overlap_policy: { type: string, enum: [skip, allow] }
+                failure_alert_threshold: { type: integer }
+      responses:
+        "201":
+          description: Created cron job view
+        "400":
+          description: Invalid schedule or job fields
+        "404":
+          description: Cron jobs disabled
+  /api/v1/cron-jobs/{job_id}:
+    get:
+      tags: [Cron Jobs]
+      summary: One cron job view (next run, missed runs, failure alert)
+      responses:
+        "200":
+          description: Cron job view
+        "404":
+          description: Unknown job (or cron jobs disabled)
+    delete:
+      tags: [Cron Jobs]
+      summary: Delete a cron job and its run history
+      responses:
+        "200":
+          description: Deleted
+        "404":
+          description: Unknown job (or cron jobs disabled)
+  /api/v1/cron-jobs/{job_id}/runs:
+    post:
+      tags: [Cron Jobs]
+      summary: Start a run (refused with 409 on overlap under skip policy)
+      responses:
+        "201":
+          description: Started run
+        "404":
+          description: Unknown job (or cron jobs disabled)
+        "409":
+          description: A previous run is still running
+  /api/v1/cron-jobs/{job_id}/runs/{run_id}/finish:
+    post:
+      tags: [Cron Jobs]
+      summary: Finish a run with success/failure (updates failure streak)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success]
+              properties:
+                success: { type: boolean }
+                error: { type: string }
+      responses:
+        "200":
+          description: Finished run
+        "404":
+          description: Unknown job or run (or cron jobs disabled)
+        "409":
+          description: Run already finished or timed out
   /api/v1/incidents:
     get:
       tags: [Incidents]
