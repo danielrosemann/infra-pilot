@@ -6,7 +6,9 @@ app = typer.Typer(help="Welle 5: Krimi, Tagebuch, Memorial & Co.")
 
 
 @app.command()
-def krimi(opfer: str, tatzeit: str, aufloesung: str, verdaechtige: str = "deploy,config"):
+def krimi(
+    opfer: str, tatzeit: str, aufloesung: str, verdaechtige: str = "deploy,config"
+):
     """Incident als Krimi-Kapitel (Fakten echt, Ton Dekor)."""
     import sys
 

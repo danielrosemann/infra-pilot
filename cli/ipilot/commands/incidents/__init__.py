@@ -25,8 +25,12 @@ def _show(ctx: typer.Context, result, output: Optional[str]):
 @app.command(name="list")
 def list_incidents(
     ctx: typer.Context,
-    status: Optional[str] = typer.Option(None, "--status", help="open, acknowledged, resolved"),
-    service: Optional[str] = typer.Option(None, "--service", help="Filter by service name"),
+    status: Optional[str] = typer.Option(
+        None, "--status", help="open, acknowledged, resolved"
+    ),
+    service: Optional[str] = typer.Option(
+        None, "--service", help="Filter by service name"
+    ),
     output: Optional[str] = typer.Option(None, "--output", "-o", help="Output format"),
 ):
     """List incidents, newest first (escalation_due flags overdue handoffs).
@@ -60,9 +64,13 @@ def create(
     ctx: typer.Context,
     service: str = typer.Argument(..., help="Affected service"),
     title: str = typer.Argument(..., help="Short incident title"),
-    severity: str = typer.Option("medium", "--severity", "-s", help="critical, high, medium, low"),
+    severity: str = typer.Option(
+        "medium", "--severity", "-s", help="critical, high, medium, low"
+    ),
     runbook: str = typer.Option("", "--runbook", help="Runbook URL or reference"),
-    reporter: str = typer.Option("", "--reporter", help="Who reports (for the timeline)"),
+    reporter: str = typer.Option(
+        "", "--reporter", help="Who reports (for the timeline)"
+    ),
     output: Optional[str] = typer.Option(None, "--output", "-o", help="Output format"),
 ):
     """Create an incident; the duty owner is assigned automatically.
@@ -85,7 +93,11 @@ def ack(
     output: Optional[str] = typer.Option(None, "--output", "-o", help="Output format"),
 ):
     """Acknowledge an incident (confirms a human is on it)."""
-    _show(ctx, _get_client(ctx).set_incident_status(incident_id, "acknowledged", actor=actor), output)
+    _show(
+        ctx,
+        _get_client(ctx).set_incident_status(incident_id, "acknowledged", actor=actor),
+        output,
+    )
 
 
 @app.command()
@@ -99,7 +111,9 @@ def resolve(
     """Resolve an incident; a resolution note is required for the timeline."""
     _show(
         ctx,
-        _get_client(ctx).set_incident_status(incident_id, "resolved", note=note, actor=actor),
+        _get_client(ctx).set_incident_status(
+            incident_id, "resolved", note=note, actor=actor
+        ),
         output,
     )
 
@@ -133,7 +147,9 @@ def escalate(
     ctx: typer.Context,
     incident_id: str = typer.Argument(..., help="Incident ID"),
     actor: str = typer.Option("", "--actor", help="Who escalates"),
-    force: bool = typer.Option(False, "--force", help="Escalate even during quiet hours"),
+    force: bool = typer.Option(
+        False, "--force", help="Escalate even during quiet hours"
+    ),
     output: Optional[str] = typer.Option(None, "--output", "-o", help="Output format"),
 ):
     """Escalate to the next rota level (deferred during quiet hours)."""

@@ -193,6 +193,3 @@ class Membership:
     granted_by: str = ""
     granted_at: datetime = field(default_factory=datetime.now)
     expires_at: Optional[datetime] = None
-
-
-

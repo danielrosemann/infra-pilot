@@ -29,11 +29,19 @@ class ChaosVerweigert(Exception):
 
 def _check(umgebung: str) -> str:
     if umgebung not in ERLAUBT:
-        raise ChaosVerweigert(f"Chaos in '{umgebung}' verweigert (erlaubt: {sorted(ERLAUBT)})")
+        raise ChaosVerweigert(
+            f"Chaos in '{umgebung}' verweigert (erlaubt: {sorted(ERLAUBT)})"
+        )
     return umgebung
 
 
-CHAOS_KARTEN = ["kill-einen-pod", "+200ms-latenz", "dns-wackelt", "disk-wird-voll", "oom-roulette"]
+CHAOS_KARTEN = [
+    "kill-einen-pod",
+    "+200ms-latenz",
+    "dns-wackelt",
+    "disk-wird-voll",
+    "oom-roulette",
+]
 
 
 def chaos_karte_ziehen(umgebung: str, seed: int = 0) -> dict:
@@ -47,14 +55,24 @@ def branduebung(umgebung: str, entdeckt_sek: int, gefixt_sek: int) -> dict:
     """Feature 32: Mini-Chaos in Staging mit Score."""
     _check(umgebung)
     score = max(0, 100 - entdeckt_sek - gefixt_sek // 2)
-    return {"umgebung": umgebung, "entdeckt_sek": entdeckt_sek,
-            "gefixt_sek": gefixt_sek, "score": score}
+    return {
+        "umgebung": umgebung,
+        "entdeckt_sek": entdeckt_sek,
+        "gefixt_sek": gefixt_sek,
+        "score": score,
+    }
 
 
-def was_waere_wenn(traffic_faktor: float, db_weg: bool, az_weg: bool, basis_p95: float) -> dict:
+def was_waere_wenn(
+    traffic_faktor: float, db_weg: bool, az_weg: bool, basis_p95: float
+) -> dict:
     """Feature 33: grobe Simulation aus echten Metriken. Klar als Schaetzung gelabelt."""
     p95 = basis_p95 * traffic_faktor * (3 if db_weg else 1) * (1.5 if az_weg else 1)
-    return {"geschaetzt_p95_ms": round(p95, 1), "schaetzung": True, "kein_eingriff": True}
+    return {
+        "geschaetzt_p95_ms": round(p95, 1),
+        "schaetzung": True,
+        "kein_eingriff": True,
+    }
 
 
 def domino_vorschau(graph: dict, start: str) -> dict:
@@ -67,8 +85,11 @@ def domino_vorschau(graph: dict, start: str) -> dict:
         gesehen.add(knoten)
         kaskade.append(knoten)
         stapel.extend(graph.get(knoten, []))
-    return {"start": start, "kaskade": kaskade,
-            "pflicht_bestaetigung": len(kaskade) > 3}
+    return {
+        "start": start,
+        "kaskade": kaskade,
+        "pflicht_bestaetigung": len(kaskade) > 3,
+    }
 
 
 def schwarzer_kasten(ereignisse: list) -> dict:
@@ -76,8 +97,11 @@ def schwarzer_kasten(ereignisse: list) -> dict:
     import hashlib
 
     roh = repr(sorted(repr(e) for e in ereignisse)).encode()
-    return {"ereignisse": len(ereignisse),
-            "siegel": hashlib.sha256(roh).hexdigest()[:16], "versiegelt": True}
+    return {
+        "ereignisse": len(ereignisse),
+        "siegel": hashlib.sha256(roh).hexdigest()[:16],
+        "versiegelt": True,
+    }
 
 
 def register_fun_wave4(app) -> None:
@@ -87,8 +111,9 @@ def register_fun_wave4(app) -> None:
     async def _karte(request: web.Request) -> web.Response:
         q = request.rel_url.query
         try:
-            return web.json_response(chaos_karte_ziehen(
-                q.get("umgebung", ""), int(q.get("seed", 0) or 0)))
+            return web.json_response(
+                chaos_karte_ziehen(q.get("umgebung", ""), int(q.get("seed", 0) or 0))
+            )
         except ChaosVerweigert as exc:
             return web.json_response({"error": str(exc)}, status=403)
 

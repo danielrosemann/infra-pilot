@@ -40,9 +40,7 @@ def list(
 def create(
     ctx: typer.Context,
     name: str = typer.Argument(..., help="Server name"),
-    image: str = typer.Option(
-        None, "--image", help="Docker image (e.g. nginx:latest)"
-    ),
+    image: str = typer.Option(None, "--image", help="Docker image (e.g. nginx:latest)"),
     server_type: str = typer.Option(
         None, "--type", "-t", help="Deprecated alias for --image"
     ),

@@ -56,16 +56,25 @@ def horoskop(app_name: str, day: str = "") -> dict:
 def quake_magnitude(restarts: int, ooms: int, crashloops: int) -> dict:
     """Feature 3: fleet seismograph magnitude per app."""
     mag = min(9.9, restarts * 0.3 + ooms * 0.8 + crashloops * 1.5)
-    return {"magnitude": round(mag, 1), "level": "rot" if mag >= 5 else "gelb" if mag >= 2 else "gruen"}
+    return {
+        "magnitude": round(mag, 1),
+        "level": "rot" if mag >= 5 else "gelb" if mag >= 2 else "gruen",
+    }
 
 
 def radio_tone(cpu: float, error_rate: float) -> dict:
     """Feature 4: sonification descriptor (frontend renders WebAudio)."""
     freq = 110 + min(cpu, 100) * 4
-    return {"freq_hz": round(freq, 1), "alert": error_rate > 0.05, "muted_by_default": True}
+    return {
+        "freq_hz": round(freq, 1),
+        "alert": error_rate > 0.05,
+        "muted_by_default": True,
+    }
 
 
-HAIKU_TEMPLATE = ("Alter Build faellt,\n{cause} fluesterte leise -\nRollback bringt den Tag.")
+HAIKU_TEMPLATE = (
+    "Alter Build faellt,\n{cause} fluesterte leise -\nRollback bringt den Tag."
+)
 
 
 def blame_poetic(cause: str) -> dict:
@@ -77,14 +86,21 @@ def wappen(app_name: str, commits: int) -> dict:
     """Feature 6: deterministic crest (colors/shapes) from commit history."""
     h = hashlib.sha256(app_name.encode()).hexdigest()
     shapes = ["schild", "kreis", "raute", "welle"]
-    return {"farbe": f"#{h[:6]}", "form": shapes[_seed(app_name) % 4], "sterne": min(commits // 100, 5)}
+    return {
+        "farbe": f"#{h[:6]}",
+        "form": shapes[_seed(app_name) % 4],
+        "sterne": min(commits // 100, 5),
+    }
 
 
 def geburtstag(uptime_days: int) -> dict:
     """Feature 7: uptime anniversary?"""
     milestones = [30, 100, 365, 1000]
     hit = [m for m in milestones if uptime_days >= m]
-    return {"feiert": bool(hit and uptime_days in hit), "meilenstein": max(hit) if hit else None}
+    return {
+        "feiert": bool(hit and uptime_days in hit),
+        "meilenstein": max(hit) if hit else None,
+    }
 
 
 def muellcontainer(apps: list) -> dict:
@@ -104,7 +120,11 @@ def schlafenszeit(now_hour: int, prod: bool) -> dict:
 
 def daumenkino(snapshots: list) -> dict:
     """Feature 10: deploy flipbook descriptor."""
-    return {"frames": len(snapshots), "dauer_sek": min(10, len(snapshots)), "export": "gif"}
+    return {
+        "frames": len(snapshots),
+        "dauer_sek": min(10, len(snapshots)),
+        "export": "gif",
+    }
 
 
 def register_fun_wave1(app) -> None:
@@ -113,11 +133,13 @@ def register_fun_wave1(app) -> None:
 
     async def _wetter(request: web.Request) -> web.Response:
         q = request.rel_url.query
-        return web.json_response(deploy_wetter(
-            friday=q.get("friday") == "1",
-            error_rate=float(q.get("error_rate", 0) or 0),
-            open_incidents=int(q.get("incidents", 0) or 0),
-        ))
+        return web.json_response(
+            deploy_wetter(
+                friday=q.get("friday") == "1",
+                error_rate=float(q.get("error_rate", 0) or 0),
+                open_incidents=int(q.get("incidents", 0) or 0),
+            )
+        )
 
     async def _horoskop(request: web.Request) -> web.Response:
         return web.json_response(horoskop(request.match_info["app"]))

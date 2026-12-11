@@ -51,7 +51,7 @@ class IncidentTest(unittest.TestCase):
 
     def test_status_flow_and_timeline(self):
         inc = incidents.create_incident("svc", "high", "t", reporter="r")
-        incidents.add_note(inc["id"], "looking", actor="alice")
+        incidents.add_note(inc["id"], "alice", "looking")
         incidents.set_status(inc["id"], "acknowledged", actor="alice")
         got = incidents.get_incident(inc["id"])
         self.assertEqual(got["status"], "acknowledged")
@@ -66,7 +66,7 @@ class IncidentTest(unittest.TestCase):
         incidents.set_status(inc["id"], "resolved", note="fixed", actor="a")
         self.assertEqual(incidents.get_incident(inc["id"])["status"], "resolved")
         with self.assertRaises(ValueError):
-            incidents.add_note(inc["id"], "late note")
+            incidents.add_note(inc["id"], "a", "late note")
 
     def test_escalation_advances_rota(self):
         inc = incidents.create_incident("svc", "critical", "t")
@@ -108,7 +108,7 @@ class IncidentTest(unittest.TestCase):
 
     def test_postmortem_draft_is_marked_unreviewed(self):
         inc = incidents.create_incident("svc", "high", "t", runbook="rb-1")
-        incidents.add_note(inc["id"], "n1", actor="a")
+        incidents.add_note(inc["id"], "a", "n1")
         incidents.set_status(inc["id"], "resolved", note="done", actor="a")
         draft = incidents.postmortem_draft(inc["id"])
         self.assertTrue(draft["draft"])

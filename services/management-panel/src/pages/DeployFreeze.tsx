@@ -64,7 +64,6 @@ export function DeployFreeze() {
 
   useEffect(() => {
     load(environment);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [environment]);
 
   const createWindow = async () => {

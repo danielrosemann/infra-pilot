@@ -64,17 +64,35 @@ def get_db_connection():
     return get_sync_connection()
 
 
+def _with_psycopg2_driver(url: str) -> str:
+    """Pin the psycopg2 driver when the URL does not name one.
+
+    SQLAlchemy 2.1 defaults the ``postgresql`` dialect to psycopg (v3),
+    which is not installed; the repo uses psycopg2-binary. A bare
+    ``postgresql://`` URL would fail with ``No module named 'psycopg'``.
+    """
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + url[len("postgresql://") :]
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg2://" + url[len("postgres://") :]
+    return url
+
+
 def _build_database_url() -> str:
     """Build a SQLAlchemy URL from DATABASE_URL or the DB_* config values."""
     database_url = os.getenv("DATABASE_URL", "")
     if database_url:
-        return database_url.replace("postgres://", "postgresql://")
-    return "postgresql://{user}:{password}@{host}:{port}/{name}".format(
-        user=config.DB_USER,
-        password=config.DB_PASSWORD,
-        host=config.DB_HOST,
-        port=config.DB_PORT,
-        name=config.DB_NAME,
+        return _with_psycopg2_driver(
+            database_url.replace("postgres://", "postgresql://")
+        )
+    return _with_psycopg2_driver(
+        "postgresql://{user}:{password}@{host}:{port}/{name}".format(
+            user=config.DB_USER,
+            password=config.DB_PASSWORD,
+            host=config.DB_HOST,
+            port=config.DB_PORT,
+            name=config.DB_NAME,
+        )
     )
 
 

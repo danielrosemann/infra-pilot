@@ -123,7 +123,9 @@ async def collect_once() -> Dict[str, Dict[str, Any]]:
     views: Dict[str, Dict[str, Any]] = {}
     for container_id, info in instances.items():
         try:
-            prev_cpu = ((stored.get(container_id) or {}).get("last_signals") or {}).get("cpu_prev")
+            prev_cpu = ((stored.get(container_id) or {}).get("last_signals") or {}).get(
+                "cpu_prev"
+            )
             if not isinstance(prev_cpu, dict):
                 prev_cpu = None
             signals = await _docker_signals(vm, container_id, info or {}, prev_cpu)
@@ -142,7 +144,9 @@ async def collect_once() -> Dict[str, Dict[str, Any]]:
                     signals["days_since_backup"] = min(ages)
                     signals["last_backup_ok"] = True
             except Exception as exc:
-                logger.debug("fleet snapshots unavailable for %s: %s", container_id, exc)
+                logger.debug(
+                    "fleet snapshots unavailable for %s: %s", container_id, exc
+                )
             views[container_id] = living_fleet.refresh(container_id, signals)
         except Exception as exc:
             logger.warning("fleet refresh failed for %s: %s", container_id, exc)

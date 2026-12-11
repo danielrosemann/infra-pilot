@@ -5,7 +5,8 @@ from threading import Lock
 from typing import Any, Dict
 
 import docker
-
+from vps_backup_snapshots import BackupsMixin
+from vps_container_lifecycle import LifecycleMixin
 from vps_docker_support import (
     CPU_PERIOD,
     DEFAULT_HEALTH_URL,
@@ -39,8 +40,6 @@ from vps_docker_support import (
     config,
     logger,
 )
-from vps_backup_snapshots import BackupsMixin
-from vps_container_lifecycle import LifecycleMixin
 from vps_health_monitoring import MonitoringMixin
 from vps_instance_persistence import PersistenceMixin
 

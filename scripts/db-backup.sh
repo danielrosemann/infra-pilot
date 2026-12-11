@@ -156,7 +156,7 @@ fi
 
 COMPOSE=(docker compose -f "$ROOT_DIR/docker-compose.yml")
 
-if ! docker compose ls 2>/dev/null | grep -q infra-pilot; then
+if ! grep -q infra-pilot < <(docker compose ls 2>/dev/null); then
   info "Infra Pilot stack is not running, starting postgres and redis..."
   "${COMPOSE[@]}" up -d postgres redis
   info "Waiting for postgres to become healthy..."

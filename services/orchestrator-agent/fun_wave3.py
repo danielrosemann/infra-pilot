@@ -26,9 +26,18 @@ def zeitmaschine(snapshots: list, zeitpunkt: str) -> dict:
     """Feature 21: Flottenzustand zu Zeitpunkt t rekonstruieren (read-only)."""
     past = [s for s in snapshots if s.get("ts", "") <= zeitpunkt]
     jetzt = snapshots[-1] if snapshots else {}
-    return {"zeitpunkt": zeitpunkt, "zustand": past[-1] if past else None,
-            "diff_zu_jetzt": {"felder": [k for k in jetzt if past and past[-1].get(k) != jetzt.get(k)] if past else []},
-            "read_only": True}
+    return {
+        "zeitpunkt": zeitpunkt,
+        "zustand": past[-1] if past else None,
+        "diff_zu_jetzt": {
+            "felder": (
+                [k for k in jetzt if past and past[-1].get(k) != jetzt.get(k)]
+                if past
+                else []
+            )
+        },
+        "read_only": True,
+    }
 
 
 def tatort_akte(alerts: list, deploys: list, crons: list, log_spitzen: list) -> dict:
@@ -50,28 +59,49 @@ def genealogie(image: str, eltern: list, base_images: list) -> dict:
 
 def karteileichen(apps: list, tage_schwelle: int = 90) -> dict:
     """Feature 24: Container ohne Traffic/Owner/Deploy seit X Tagen. Loescht nie selbst."""
-    leichen = [a.get("name") for a in apps
-               if a.get("tage_ohne_traffic", 0) >= tage_schwelle and not a.get("owner")]
+    leichen = [
+        a.get("name")
+        for a in apps
+        if a.get("tage_ohne_traffic", 0) >= tage_schwelle and not a.get("owner")
+    ]
     return {"karteileichen": leichen, "vorschlag": "archivieren?", "auto_delete": False}
 
 
 def flaschenpost_legen(nachricht: str, trigger: str = "crash") -> dict:
     """Feature 25: Nachricht an den naechsten On-Call bei trigger."""
-    return {"nachricht": nachricht[:500], "trigger": trigger,
-            "id": hashlib.sha256(nachricht.encode()).hexdigest()[:8]}
+    return {
+        "nachricht": nachricht[:500],
+        "trigger": trigger,
+        "id": hashlib.sha256(nachricht.encode()).hexdigest()[:8],
+    }
 
 
 def prophezeiung(metrik: str, rest_tage: float) -> dict:
     """Feature 28: Vorhersage + spaetere Selbstbenotung."""
-    return {"ereignis": metrik, "prognose_tage": round(rest_tage, 1),
-            "trefferquote_bisher": None, "selbstbenotung": "ausstehend"}
+    return {
+        "ereignis": metrik,
+        "prognose_tage": round(rest_tage, 1),
+        "trefferquote_bisher": None,
+        "selbstbenotung": "ausstehend",
+    }
 
 
-def ahnenpass(secret_name: str, fingerprint: str, alter_tage: int, rotationen: int, letzte_rolle: str) -> dict:
+def ahnenpass(
+    secret_name: str,
+    fingerprint: str,
+    alter_tage: int,
+    rotationen: int,
+    letzte_rolle: str,
+) -> dict:
     """Feature 29: nur Metadaten, niemals Werte."""
-    return {"secret": secret_name, "fingerprint": fingerprint[:16],
-            "alter_tage": alter_tage, "rotationen": rotationen,
-            "zuletzt_rotiert_von_rolle": letzte_rolle, "wert_niemals_enthalten": True}
+    return {
+        "secret": secret_name,
+        "fingerprint": fingerprint[:16],
+        "alter_tage": alter_tage,
+        "rotationen": rotationen,
+        "zuletzt_rotiert_von_rolle": letzte_rolle,
+        "wert_niemals_enthalten": True,
+    }
 
 
 def echolot(route: list) -> dict:
@@ -86,8 +116,14 @@ def register_fun_wave3(app) -> None:
 
     async def _ahnenpass(request: web.Request) -> web.Response:
         q = request.rel_url.query
-        return web.json_response(ahnenpass(
-            request.match_info["name"], q.get("fp", ""), int(q.get("alter", 0) or 0),
-            int(q.get("rot", 0) or 0), q.get("rolle", "unbekannt")))
+        return web.json_response(
+            ahnenpass(
+                request.match_info["name"],
+                q.get("fp", ""),
+                int(q.get("alter", 0) or 0),
+                int(q.get("rot", 0) or 0),
+                q.get("rolle", "unbekannt"),
+            )
+        )
 
     app.router.add_get("/api/fun/ahnenpass/{name}", _ahnenpass)
