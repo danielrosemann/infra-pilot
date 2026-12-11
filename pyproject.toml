@@ -1,0 +1,6 @@
+# Codespell config. codespell merges this list with the --ignore-words-list
+# passed by CI (.github/workflows/ci.yml), so only the words missing there
+# are listed here. All of them are intentional German words in UI strings,
+# comments and docs, not typos.
+[tool.codespell]
+ignore-words-list = "titel,unter,explizit,funktion,lokale,variante,tage,tages,lokal,asynchron,aktive,worte,signatur,programm,frist,ende,archiv"
