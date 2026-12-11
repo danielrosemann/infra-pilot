@@ -136,7 +136,7 @@ class FeatureFlagClient:
 
 
 client = FeatureFlagClient(
-    defaults={"living_fleet": False, "discord_service_v2": False}
+    defaults={"living_fleet": False, "discord_service_v2": False, "cron_jobs": False}
 )
 
 

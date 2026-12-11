@@ -967,6 +967,7 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     app.router.add_post("/webhook/gitops", gitops_webhook)
     # Living Fleet (barecode): read-only creature views + rename-only mutation.
     # Gated by LIVING_FLEET_ENABLED; handlers return 404 while disabled.
+    import cron_jobs
     import incidents
     import living_fleet
 
@@ -976,6 +977,17 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     )
     app.router.add_post(
         "/api/v1/fleet/creatures/{workload_id}/rename", living_fleet.fleet_rename
+    )
+    # Cronjob manager (#45): registry + run bookkeeping, no execution.
+    # Gated by CRON_JOBS_ENABLED / cron_jobs flag; 404 while disabled.
+    app.router.add_get("/api/v1/cron-jobs", cron_jobs.cron_job_list)
+    app.router.add_post("/api/v1/cron-jobs", cron_jobs.cron_job_create)
+    app.router.add_get("/api/v1/cron-jobs/{job_id}", cron_jobs.cron_job_detail)
+    app.router.add_delete("/api/v1/cron-jobs/{job_id}", cron_jobs.cron_job_delete)
+    app.router.add_post("/api/v1/cron-jobs/{job_id}/runs", cron_jobs.cron_run_start)
+    app.router.add_post(
+        "/api/v1/cron-jobs/{job_id}/runs/{run_id}/finish",
+        cron_jobs.cron_run_finish,
     )
     app.router.add_post("/api/v1/incidents", incidents.incident_create)
     app.router.add_get("/api/v1/incidents", incidents.incident_list)
