@@ -121,6 +121,16 @@ export const FLAG_REGISTRY: FlagDefinition[] = [
     rules: {},
   },
   {
+    key: 'policy_check',
+    description: 'Rule-based policy check: advisory allow/warn/block with reasons.',
+    value_type: 'boolean',
+    default_value: false,
+    fail_mode: 'closed',
+    status: 'active',
+    expires_at: null,
+    rules: {},
+  },
+  {
     key: 'living_fleet',
     description: 'Living-fleet creature UX and orchestrator mood engine.',
     value_type: 'boolean',

@@ -844,6 +844,54 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/policy/rules:
+    get:
+      tags: [Policy]
+      summary: List policy rules with severity and description
+      responses:
+        "200":
+          description: Rule catalog
+        "404":
+          description: Policy check disabled
+  /api/v1/policy/check:
+    post:
+      tags: [Policy]
+      summary: Evaluate a described change (advisory allow/warn/block with reasons)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string }
+                image: { type: string }
+                privileged: { type: boolean }
+                network_mode: { type: string }
+                memory_limit: { type: string }
+                cpu_limit: { type: string }
+                take_safety_snapshot: { type: boolean }
+                freeze_override: { type: boolean }
+                ports:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      host_port: { type: integer }
+                      bind: { type: string }
+                env:
+                  type: object
+                  additionalProperties: { type: string }
+      responses:
+        "200":
+          description: Decision allow or warn with findings
+        "400":
+          description: Invalid JSON body
+        "404":
+          description: Policy check disabled
+        "422":
+          description: Decision block with findings
 components:
   securitySchemes:
     BearerAuth:

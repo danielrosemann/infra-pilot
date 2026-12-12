@@ -141,6 +141,7 @@ client = FeatureFlagClient(
         "discord_service_v2": False,
         "cron_jobs": False,
         "event_webhooks": False,
+        "policy_check": False,
     }
 )
 
