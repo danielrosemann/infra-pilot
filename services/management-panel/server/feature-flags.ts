@@ -131,6 +131,16 @@ export const FLAG_REGISTRY: FlagDefinition[] = [
     rules: {},
   },
   {
+    key: 'resource_hog_guard',
+    description: 'Resource-hog guard: sustained CPU/memory/disk verdicts, warn-first.',
+    value_type: 'boolean',
+    default_value: false,
+    fail_mode: 'closed',
+    status: 'active',
+    expires_at: null,
+    rules: {},
+  },
+  {
     key: 'living_fleet',
     description: 'Living-fleet creature UX and orchestrator mood engine.',
     value_type: 'boolean',
