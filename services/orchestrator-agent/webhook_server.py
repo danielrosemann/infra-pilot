@@ -987,9 +987,9 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     # Gated by LIVING_FLEET_ENABLED; handlers return 404 while disabled.
     import cron_jobs
     import event_webhooks
-    import policy_check
     import incidents
     import living_fleet
+    import policy_check
 
     app.router.add_get("/api/v1/fleet/creatures", living_fleet.fleet_list)
     app.router.add_get(
