@@ -987,6 +987,7 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     # Gated by LIVING_FLEET_ENABLED; handlers return 404 while disabled.
     import cron_jobs
     import event_webhooks
+    import policy_check
     import incidents
     import living_fleet
 
@@ -1028,6 +1029,10 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
         "/api/v1/event-webhooks/{sub_id}/test", event_webhooks.webhook_test
     )
     app.router.add_post("/api/v1/events", event_webhooks.event_emit)
+    # Policy check (#9): advisory rule engine with concrete reasons.
+    # Gated by POLICY_CHECK_ENABLED / policy_check flag; 404 while disabled.
+    app.router.add_get("/api/v1/policy/rules", policy_check.policy_rules)
+    app.router.add_post("/api/v1/policy/check", policy_check.policy_check)
     app.router.add_post("/api/v1/incidents", incidents.incident_create)
     app.router.add_get("/api/v1/incidents", incidents.incident_list)
     app.router.add_get("/api/v1/incidents/{incident_id}", incidents.incident_detail)
