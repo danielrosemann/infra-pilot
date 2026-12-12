@@ -682,6 +682,24 @@ async def start_webhook_server(bot_instance=None):
     app = await build_webhook_app(bot_instance)
     runner = web.AppRunner(app)
     await runner.setup()
+
+    # Drive event-webhook retries: pending deliveries whose backoff has
+    # elapsed get their next attempt once a minute. dispatch_due is a
+    # no-op while the feature is disabled or nothing is due.
+    import asyncio
+
+    import event_webhooks
+
+    async def _webhook_retry_loop() -> None:
+        while True:
+            await asyncio.sleep(60)
+            try:
+                if event_webhooks._flags_enabled():
+                    await asyncio.to_thread(event_webhooks.dispatch_due)
+            except Exception:
+                logger.exception("event webhook retry dispatch failed")
+
+    asyncio.create_task(_webhook_retry_loop())
     port = int(os.getenv("GITOPS_WEBHOOK_PORT", "8500"))
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
@@ -968,6 +986,7 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     # Living Fleet (barecode): read-only creature views + rename-only mutation.
     # Gated by LIVING_FLEET_ENABLED; handlers return 404 while disabled.
     import cron_jobs
+    import event_webhooks
     import incidents
     import living_fleet
 
@@ -989,6 +1008,26 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
         "/api/v1/cron-jobs/{job_id}/runs/{run_id}/finish",
         cron_jobs.cron_run_finish,
     )
+    # Signed event webhooks (#36): subscriptions, signed fan-out,
+    # delivery log with backoff retries. Gated by
+    # EVENT_WEBHOOKS_ENABLED / event_webhooks flag; 404 while disabled.
+    app.router.add_get("/api/v1/event-webhooks", event_webhooks.webhook_list)
+    app.router.add_post("/api/v1/event-webhooks", event_webhooks.webhook_create)
+    app.router.add_post(
+        "/api/v1/event-webhooks/dispatch", event_webhooks.webhook_dispatch
+    )
+    app.router.add_get("/api/v1/event-webhooks/{sub_id}", event_webhooks.webhook_detail)
+    app.router.add_delete(
+        "/api/v1/event-webhooks/{sub_id}", event_webhooks.webhook_delete
+    )
+    app.router.add_get(
+        "/api/v1/event-webhooks/{sub_id}/deliveries",
+        event_webhooks.webhook_deliveries,
+    )
+    app.router.add_post(
+        "/api/v1/event-webhooks/{sub_id}/test", event_webhooks.webhook_test
+    )
+    app.router.add_post("/api/v1/events", event_webhooks.event_emit)
     app.router.add_post("/api/v1/incidents", incidents.incident_create)
     app.router.add_get("/api/v1/incidents", incidents.incident_list)
     app.router.add_get("/api/v1/incidents/{incident_id}", incidents.incident_detail)

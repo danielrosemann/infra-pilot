@@ -622,6 +622,107 @@ paths:
           description: Unknown job or run (or cron jobs disabled)
         "409":
           description: Run already finished or timed out
+  /api/v1/event-webhooks:
+    get:
+      tags: [Event Webhooks]
+      summary: List webhook subscriptions (secrets are never returned)
+      responses:
+        "200":
+          description: List of subscription views
+        "404":
+          description: Event webhooks disabled
+    post:
+      tags: [Event Webhooks]
+      summary: Subscribe an https endpoint to event types (secret returned once)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url, event_types]
+              properties:
+                name: { type: string }
+                url: { type: string }
+                event_types:
+                  type: array
+                  items: { type: string }
+                secret: { type: string }
+                failure_disable_threshold: { type: integer }
+      responses:
+        "201":
+          description: Created subscription view including the one-time secret
+        "400":
+          description: Invalid URL, event types or fields
+        "404":
+          description: Event webhooks disabled
+  /api/v1/event-webhooks/dispatch:
+    post:
+      tags: [Event Webhooks]
+      summary: Retry pending deliveries whose backoff has elapsed
+      responses:
+        "200":
+          description: Number of deliveries attempted
+        "404":
+          description: Event webhooks disabled
+  /api/v1/event-webhooks/{sub_id}:
+    get:
+      tags: [Event Webhooks]
+      summary: One subscription view (failure streak, pending deliveries)
+      responses:
+        "200":
+          description: Subscription view
+        "404":
+          description: Unknown subscription (or event webhooks disabled)
+    delete:
+      tags: [Event Webhooks]
+      summary: Delete a subscription and its delivery log
+      responses:
+        "200":
+          description: Deleted
+        "404":
+          description: Unknown subscription (or event webhooks disabled)
+  /api/v1/event-webhooks/{sub_id}/deliveries:
+    get:
+      tags: [Event Webhooks]
+      summary: Delivery log (attempts, status, last error; bodies omitted)
+      responses:
+        "200":
+          description: Delivery summaries, oldest first
+        "404":
+          description: Unknown subscription (or event webhooks disabled)
+  /api/v1/event-webhooks/{sub_id}/test:
+    post:
+      tags: [Event Webhooks]
+      summary: Send a signed webhook.test event to this subscription
+      responses:
+        "201":
+          description: Test delivery summary
+        "404":
+          description: Unknown subscription (or event webhooks disabled)
+        "409":
+          description: Subscription disabled, test not sent
+  /api/v1/events:
+    post:
+      tags: [Event Webhooks]
+      summary: Emit an operational event to matching subscriptions (signed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_type]
+              properties:
+                event_type: { type: string }
+                payload: { type: object }
+      responses:
+        "201":
+          description: Delivery summaries for matched subscriptions
+        "400":
+          description: Invalid event type or payload
+        "404":
+          description: Event webhooks disabled
   /api/v1/incidents:
     get:
       tags: [Incidents]
