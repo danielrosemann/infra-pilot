@@ -142,6 +142,7 @@ client = FeatureFlagClient(
         "cron_jobs": False,
         "event_webhooks": False,
         "policy_check": False,
+        "resource_hog_guard": False,
     }
 )
 

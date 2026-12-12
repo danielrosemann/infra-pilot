@@ -990,6 +990,7 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     import incidents
     import living_fleet
     import policy_check
+    import resource_hog_guard
 
     app.router.add_get("/api/v1/fleet/creatures", living_fleet.fleet_list)
     app.router.add_get(
@@ -1033,6 +1034,15 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     # Gated by POLICY_CHECK_ENABLED / policy_check flag; 404 while disabled.
     app.router.add_get("/api/v1/policy/rules", policy_check.policy_rules)
     app.router.add_post("/api/v1/policy/check", policy_check.policy_check)
+    # Resource-hog guard (#95): sustained-usage verdicts, warn-first.
+    # Gated by RESOURCE_HOG_GUARD_ENABLED / resource_hog_guard flag.
+    app.router.add_get(
+        "/api/v1/resource-guard/status", resource_hog_guard.resource_guard_status
+    )
+    app.router.add_post(
+        "/api/v1/resource-guard/evaluate",
+        resource_hog_guard.resource_guard_evaluate,
+    )
     app.router.add_post("/api/v1/incidents", incidents.incident_create)
     app.router.add_get("/api/v1/incidents", incidents.incident_list)
     app.router.add_get("/api/v1/incidents/{incident_id}", incidents.incident_detail)

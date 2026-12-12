@@ -892,6 +892,40 @@ paths:
           description: Policy check disabled
         "422":
           description: Decision block with findings
+  /api/v1/resource-guard/status:
+    get:
+      tags: [ResourceGuard]
+      summary: Thresholds, streaks and last verdict per workload
+      responses:
+        "200":
+          description: Guard status
+        "404":
+          description: Resource hog guard disabled
+  /api/v1/resource-guard/evaluate:
+    post:
+      tags: [ResourceGuard]
+      summary: Feed one usage sample, get ok/warn/critical verdict (warn-first)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workload_id: { type: string }
+                container_id: { type: string }
+                cpu_percent: { type: number }
+                memory_percent: { type: number }
+                disk_percent: { type: number }
+      responses:
+        "200":
+          description: Verdict ok or warn with findings
+        "400":
+          description: Invalid sample or JSON body
+        "404":
+          description: Resource hog guard disabled
+        "422":
+          description: Verdict critical with findings
 components:
   securitySchemes:
     BearerAuth:
