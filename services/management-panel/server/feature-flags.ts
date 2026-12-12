@@ -111,6 +111,16 @@ export const FLAG_REGISTRY: FlagDefinition[] = [
     rules: {},
   },
   {
+    key: 'event_webhooks',
+    description: 'Signed event webhooks: subscriptions, delivery log, retries.',
+    value_type: 'boolean',
+    default_value: false,
+    fail_mode: 'closed',
+    status: 'active',
+    expires_at: null,
+    rules: {},
+  },
+  {
     key: 'living_fleet',
     description: 'Living-fleet creature UX and orchestrator mood engine.',
     value_type: 'boolean',
