@@ -143,6 +143,7 @@ client = FeatureFlagClient(
         "event_webhooks": False,
         "policy_check": False,
         "resource_hog_guard": False,
+        "self_healing": False,
     }
 )
 

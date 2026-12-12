@@ -926,6 +926,40 @@ paths:
           description: Resource hog guard disabled
         "422":
           description: Verdict critical with findings
+  /api/v1/self-healing/status:
+    get:
+      tags: [SelfHealing]
+      summary: Thresholds, budgets and audit history per workload
+      responses:
+        "200":
+          description: Operator status
+        "404":
+          description: Self-healing disabled
+  /api/v1/self-healing/evaluate:
+    post:
+      tags: [SelfHealing]
+      summary: Feed one health-check result, get a bounded recovery verdict
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workload_id: { type: string }
+                container_id: { type: string }
+                status: { type: string, enum: [passed, failed, unknown] }
+                check_type: { type: string }
+                error: { type: string, nullable: true }
+      responses:
+        "200":
+          description: Verdict healthy, degraded, healing or unknown
+        "400":
+          description: Invalid sample or JSON body
+        "404":
+          description: Self-healing disabled
+        "422":
+          description: Escalated to a human (budget exhausted or protected)
 components:
   securitySchemes:
     BearerAuth:

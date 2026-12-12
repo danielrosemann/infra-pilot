@@ -991,6 +991,7 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     import living_fleet
     import policy_check
     import resource_hog_guard
+    import self_healing
 
     app.router.add_get("/api/v1/fleet/creatures", living_fleet.fleet_list)
     app.router.add_get(
@@ -1042,6 +1043,13 @@ async def build_webhook_app(bot_instance=None) -> web.Application:
     app.router.add_post(
         "/api/v1/resource-guard/evaluate",
         resource_hog_guard.resource_guard_evaluate,
+    )
+    # Self-healing operator (#5): health-check verdicts with bounded,
+    # traceable restart recommendations (never executed here).
+    # Gated by SELF_HEALING_ENABLED / self_healing flag.
+    app.router.add_get("/api/v1/self-healing/status", self_healing.self_healing_status)
+    app.router.add_post(
+        "/api/v1/self-healing/evaluate", self_healing.self_healing_evaluate
     )
     app.router.add_post("/api/v1/incidents", incidents.incident_create)
     app.router.add_get("/api/v1/incidents", incidents.incident_list)
