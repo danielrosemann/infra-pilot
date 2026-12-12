@@ -243,9 +243,12 @@ def list_deliveries(sub_id: str) -> Optional[List[Dict[str, Any]]]:
 
 
 def _default_transport(url: str, body: bytes, headers: Dict[str, str]) -> int:
+    # Scheme is restricted by validate_subscription_url (https, or
+    # loopback http for local development) before a subscription can
+    # exist, so urlopen never sees file:/custom schemes here.
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(
+        with urllib.request.urlopen(  # nosec B310
             request, timeout=DELIVERY_TIMEOUT_SECONDS
         ) as response:
             return int(response.status)
